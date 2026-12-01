@@ -1,0 +1,11 @@
+---
+import Page from '../layouts/Page.astro';
+import { pages } from '../site.js';
+// The page body is kept as plain HTML: its formulas and inline scripts contain braces that an .astro file would evaluate.
+import body from '../fragments/beam-effects.html?raw';
+
+const page = pages.find((p) => p.slug === 'beam-effects');
+---
+<Page title={page.title} description={page.description} current={page.slug}>
+  <Fragment set:html={body} />
+</Page>

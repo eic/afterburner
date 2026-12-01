@@ -1,0 +1,1604 @@
+<style>
+.ctl { background: var(--note-bg); border: 1px solid var(--rule); border-radius: 10px; padding: 8px 12px; margin: 1.2em 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 0.92rem; }
+.ctl label { display: inline-flex; align-items: center; gap: 6px; }
+.ctl input[type=number] { width: 6.2em; font: inherit; padding: 3px 6px; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); color: var(--ink); }
+button.ev { font: inherit; font-weight: 600; padding: 4px 12px; border-radius: 6px; border: 1px solid var(--c-fix); background: var(--surface); color: var(--c-fix); cursor: pointer; }
+button.ev:hover { background: var(--code-bg); }
+button.ev:focus-visible, .ctl input:focus-visible { outline: 2px solid var(--c-ref); outline-offset: 2px; }
+.ctl .hint { color: var(--muted); }
+@media (min-width: 700px) { .ctl { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; } }
+.step { margin-top: 2.6em; padding-top: 0.6em; border-top: 1px solid var(--rule); }
+.step > h2 { border: 0; margin: 0.2em 0 0.4em; padding: 0; }
+.step .where { font-size: 0.86rem; color: var(--muted); margin: 0 0 0.6em; }
+.step h3 { font-size: 0.95rem; color: var(--ink-2); margin: 1.2em 0 0.3em; }
+pre.src { margin: 0.4em 0 0.2em; font-size: 0.8rem; }
+pre.src .ln { display: inline-block; width: 2.6em; margin-right: 0.9em; text-align: right; color: var(--muted); user-select: none; }
+pre.src .gap { color: var(--muted); }
+.srclink { font-size: 0.84rem; color: var(--muted); margin: 0 0 0.8em; }
+.vals { background: var(--surface); border: 1px solid var(--rule); border-left: 3px solid var(--c-fix); border-radius: 0 10px 10px 0; padding: 8px 14px 10px; margin: 0.8em 0; }
+.vals .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; font-size: 0.88rem; color: var(--ink-2); margin-bottom: 4px; }
+.vals .head b { color: var(--c-fix); }
+.vals dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 2px 20px; margin: 0; font-variant-numeric: tabular-nums; }
+.vals dl > div { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px dotted var(--rule); padding: 2px 0; min-width: 0; }
+.vals dt { color: var(--ink-2); font-size: 0.9rem; }
+.vals dd { margin: 0; font-weight: 600; white-space: nowrap; }
+.plot { min-width: 0; }
+.plot svg { display: block; }
+.pt-p { fill: var(--c-p); fill-opacity: 0.32; } .pt-n { fill: var(--muted); fill-opacity: 0.38; }
+.cur { fill: var(--c-fix); stroke: var(--surface); stroke-width: 2; }
+.ln-p { stroke: var(--c-p); fill: none; stroke-width: 2.2; } .ln-e { stroke: var(--c-e); fill: none; stroke-width: 2.2; }
+.ln-fix { stroke: var(--c-fix); fill: none; stroke-width: 1.8; } .ln-dash { stroke-dasharray: 5 4; stroke-width: 1.2; }
+.ar-p { fill: var(--c-p); fill-opacity: 0.16; stroke: var(--c-p); stroke-width: 1.2; } .ar-e { fill: var(--c-e); fill-opacity: 0.22; stroke: var(--c-e); stroke-width: 1.2; }
+.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+@media (max-width: 640px) { .three { grid-template-columns: 1fr; } }
+.three > div { min-width: 0; }
+.three .cap { font-size: 0.86rem; color: var(--ink-2); text-align: center; margin-top: 2px; }
+figure.narrow svg { max-width: 460px; margin: 0 auto; }
+.band-p { fill: var(--c-p); fill-opacity: 0.14; } .band-e { fill: var(--c-e); fill-opacity: 0.26; }
+.bo-p { fill: none; stroke: var(--c-p); stroke-width: 1.2; } .bo-e { fill: none; stroke: var(--c-e); stroke-width: 1.2; }
+.gs-p { stop-color: var(--c-p); } .gs-e { stop-color: var(--c-e); }
+.hd-p { fill: var(--c-p); } .hd-e { fill: var(--c-e); }
+.ctr-p { stroke: var(--c-p); stroke-width: 2; fill: none; } .ctr-e { stroke: var(--c-e); stroke-width: 2; fill: none; }
+.tth-p { stroke: var(--c-p); stroke-width: 1.4; fill: none; } .tth-e { stroke: var(--c-e); stroke-width: 1.4; fill: none; }
+.ln-off { stroke: var(--ink-2); stroke-width: 1.3; fill: none; }
+.tctl { display: flex; align-items: center; gap: 10px; margin: 6px 0 2px; font-size: 0.9rem; color: var(--ink-2); }
+.tctl input[type=range] { flex: 1; min-width: 0; accent-color: var(--c-fix); }
+.readout { font-size: 0.9rem; margin: 2px 0 6px; font-variant-numeric: tabular-nums; }
+figcaption ul { margin: 0.3em 0 0; padding-left: 1.2em; } figcaption li { margin: 0.2em 0; }
+.katex-display, .katex-display math { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+main a { overflow-wrap: anywhere; }
+td.num { white-space: nowrap; }
+table.desc td:nth-child(2) { min-width: 15em; }
+@media (max-width: 560px) { dl.vars { grid-template-columns: 1fr; gap: 2px 0; } dl.vars dt { white-space: normal; margin-top: 8px; } }
+/* the stage player */
+.player, #play { scroll-margin-top: 64px; }
+.player { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 0 14px 14px; margin: 1.2em 0 1.6em; }
+.pl-bar { display: flex; flex-direction: column; gap: 8px; padding: 12px 0 10px; border-bottom: 1px solid var(--rule); background: var(--surface); }
+@media (max-width: 699px) { .pl-bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 4; } }
+.pl-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+button.chip { font: inherit; font-size: 0.84rem; line-height: 1.3; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink-2); cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+button.chip:hover { background: var(--code-bg); }
+button.chip.done { border-color: var(--c-fix); color: var(--ink); }
+button.chip.cur, button.chip.cur:hover { background: var(--c-fix); border-color: var(--c-fix); color: var(--surface); font-weight: 600; }
+button.chip:focus-visible { outline: 2px solid var(--c-ref); outline-offset: 2px; }
+@media (max-width: 699px) { button.chip span { display: none; } button.chip.cur span { display: inline; } }
+.pl-nav { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 0.92rem; }
+.pl-nav .hint { color: var(--muted); white-space: nowrap; }
+button.ev.pl-main, button.ev.pl-main:hover { background: var(--c-fix); color: var(--surface); }
+button.ev:disabled { opacity: 0.45; cursor: default; }
+.pl-title { font-size: 1.08rem; font-weight: 600; margin: 12px 0 8px; }
+.pl-title .rnd { font-size: 0.8rem; font-weight: 600; color: var(--c-fix); border: 1px solid var(--c-fix); border-radius: 999px; padding: 1px 9px; margin-left: 6px; white-space: nowrap; }
+.pl-title .rnd.none { color: var(--muted); border-color: var(--rule); font-weight: 400; }
+.pv { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pv > div { min-width: 0; border: 1px solid var(--rule); border-radius: 10px; padding: 8px 10px; }
+.pv > div.wide { grid-column: 1 / -1; }
+.pv > div.act { border-color: var(--c-fix); box-shadow: 0 0 0 1px var(--c-fix); }
+.pv .fig-title { margin: 0 0 2px; }
+.pv .legend { margin: 0 0 2px; font-size: 0.8rem; gap: 2px 12px; }
+.pv-note { font-size: 0.86rem; color: var(--ink-2); margin: 4px 0 0; min-height: 4.1em; }
+.wide .pv-note { min-height: 0; }
+@media (max-width: 640px) { .pv { grid-template-columns: 1fr; } .pv-note { min-height: 0; } }
+.pv-out { stroke: var(--muted); stroke-width: 1.6; fill: none; }
+.rms-p { fill: var(--c-p); fill-opacity: 0.07; stroke: var(--c-p); stroke-width: 1; stroke-dasharray: 3 3; }
+.rms-e { fill: var(--c-e); fill-opacity: 0.09; stroke: var(--c-e); stroke-width: 1; stroke-dasharray: 3 3; }
+.ln-thick { stroke-width: 4.5; stroke-linecap: round; }
+.ring { fill: var(--surface); stroke: var(--ink-2); stroke-width: 1.5; }
+.draws { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 4px 0 12px; }
+@media (max-width: 640px) { .draws { grid-template-columns: repeat(2, 1fr); } }
+.draw { border: 1px solid var(--rule); border-radius: 8px; padding: 5px 8px 6px; font-size: 0.8rem; line-height: 1.3; color: var(--muted); min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.draw.on { color: var(--ink-2); }
+.draw.now { border-color: var(--c-fix); box-shadow: 0 0 0 1px var(--c-fix); }
+.draw .nm { min-height: 2.6em; }
+.draw svg { display: block; width: 100%; height: 26px; }
+.draw .bell { fill: var(--grid); stroke: var(--muted); stroke-width: 1; }
+.draw .tick { stroke: var(--c-fix); stroke-width: 1.2; }
+.draw .val { font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.draw.on .val { font-weight: 600; color: var(--ink); }
+.pl-sub { font-weight: 600; font-size: 0.95rem; margin: 14px 0 4px; }
+.pl-stage { border-top: 1px solid var(--rule); margin-top: 12px; padding-top: 4px; }
+.pl-stage > p { margin: 0.6em 0; }
+ul.calc { list-style: none; margin: 0.6em 0; padding: 6px 12px; background: var(--note-bg); border-radius: 8px; font-variant-numeric: tabular-nums; }
+ul.calc li { padding: 4px 0; overflow-wrap: anywhere; }
+ul.calc li + li { border-top: 1px dotted var(--rule); }
+.pl-stage .more { font-size: 0.9rem; color: var(--ink-2); }
+td.chg { color: var(--c-fix); font-weight: 600; }
+#tb-event td:first-child, #tb-event-pos td:first-child { white-space: nowrap; }
+.pl-foot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--rule); }
+</style>
+<main>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="mk-mu" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-mu"/></marker><marker id="mk-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-p"/></marker><marker id="mk-e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-e"/></marker><marker id="mk-fix" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-fix"/></marker>
+</defs></svg>
+
+<h1>How abconv builds the beam effects, line by line</h1>
+<p class="lead">The afterburner <code>abconv</code> takes a finished event from a generator and adds the EIC beam effects
+to it: where and when the collision happened, which way the two beams were really flying, and the crossing angle.
+This page reads the code that does it in the order it runs. Each step shows the code lines, says in words what they
+do, writes them as a formula, draws a picture, and follows the numbers of one simulated event.</p>
+<p class="meta">Written 2026-11-23. Code: <a href="https://github.com/eic/afterburner/pull/42">eic/afterburner pull request #42</a>
+at commit <code>be8b50d</code>, its head on 23 November 2026; the released version v0.2.1, which made every existing sample, differs in the places
+listed in <a href="#released">The released version</a>. Beam settings: the preset <code>ip6_hidiv_100x10</code>
+(10 GeV electrons on 100 GeV protons at IP6, the interaction point of ePIC). Background on the beam effects themselves:
+<a href="../beam-effects/">Beam Effects Fixes</a>.</p>
+
+<div class="note">
+<p><b>The numbers and pictures are computed on this page.</b> A small JavaScript copy of the same algorithm runs in
+your browser. It is an independent re-implementation, so abconv itself stays the reference. It uses its own random-number generator, so its seed is unrelated to abconv's.</p>
+<p>To watch one event go through the code first, start at <a href="#play">One event, stage by stage</a>.</p>
+</div>
+
+<div class="ctl" id="ctl">
+  <label for="in-ev">event <input type="number" id="in-ev" min="1" max="20000" value="1"></label>
+  <button type="button" class="ev" data-step="-1">previous</button>
+  <button type="button" class="ev" data-step="1">next event</button>
+  <label for="in-seed">seed <input type="number" id="in-seed" min="1" max="999999" value="2026"></label>
+  <span class="hint">Every step below shows this event.</span>
+</div>
+
+<h2 id="inputs">The inputs</h2>
+<p>abconv reads a file of <b>head-on events</b>. In a head-on event the proton beam flies exactly along +z and the
+electron beam exactly along −z, and everything happens at the point (0, 0, 0) at time 0. The file is in the HepMC3
+format: a list of particles with their energy and momentum, and a list of <b>vertices</b>, the points in space and
+time where particles are produced or decay.</p>
+<p>The beam settings come from a <b>preset</b>, a named list of numbers in the code
+(<code>EicConfigurator.cc</code>, lines 1399-1431 for this one). All lengths in the code are in millimetres. Time is
+also in millimetres: the code sets the speed of light to 1, so "1 mm of time" is the time light needs for 1 mm,
+3.336 ps.</p>
+<div class="table-wrap"><table class="desc">
+<thead><tr><th>setting</th><th>what it is</th><th class="num">proton</th><th class="num">electron</th></tr></thead>
+<tbody>
+<tr><td>horizontal crossing angle \(\theta_c\)</td><td>the proton beam's angle to +z in the horizontal (x-z) plane.
+  Negative means toward −x.</td><td class="num">−25 mrad</td><td class="num">0</td></tr>
+<tr><td>vertical angle</td><td>the proton beam's angle to +z in the vertical (y-z) plane</td><td class="num">+100 µrad</td><td class="num">0</td></tr>
+<tr><td>rms bunch length \(\sigma_{p}, \sigma_{e}\)</td><td>Particles travel in packets called bunches. This is the
+  typical distance of a particle from the centre of its bunch, along the beam.</td><td class="num">70 mm</td><td class="num">7 mm</td></tr>
+<tr><td>beta function at the IP, \(\beta^*\)<br>(horizontal, vertical)</td><td>how strongly the magnets focus the beam
+  at the collision point. A small \(\beta^*\) means a narrow beam there.</td><td class="num">630, 57 mm</td><td class="num">960, 120 mm</td></tr>
+<tr><td>rms emittance \(\varepsilon\)<br>(horizontal, vertical)</td><td>how much the beam spreads in position and
+  angle together. It stays nearly the same around the ring. The beam's width at the IP is
+  \(\sqrt{\beta^*\varepsilon}\).</td><td class="num">30, 2.7 nm</td><td class="num">20, 1.3 nm</td></tr>
+<tr><td>divergence \(\sigma'\)<br>(horizontal, vertical)</td><td>the typical angle between one particle's direction
+  and the beam's direction at the IP</td><td class="num">220, 220 µrad</td><td class="num">145, 105 µrad</td></tr>
+<tr><td>beta function at the crab cavity, \(\beta_\text{crab}\)</td><td>the same focusing measure at the place of the
+  crab cavity (step 5)</td><td class="num">500 m</td><td class="num">150 m</td></tr>
+</tbody></table></div>
+
+<p>Each event uses <b>eight random numbers</b>, always in this order. Each is drawn from a <b>Gaussian</b>
+distribution, the bell curve: values near zero are likely, and the stated rms says how far from zero a typical value
+lies. I write \(\operatorname{Gauss}(\sigma)\) for one such draw with rms \(\sigma\).</p>
+<div class="table-wrap"><table class="desc">
+<thead><tr><th class="num">draw</th><th>what it decides</th><th class="num">rms</th><th class="num">this event</th><th>step</th></tr></thead>
+<tbody>
+<tr><td class="num">1</td><td>the proton's place in its bunch</td><td class="num">70 mm</td><td class="num" data-v="ionZ"></td><td>2</td></tr>
+<tr><td class="num">2</td><td>the electron's place in its bunch</td><td class="num">7 mm</td><td class="num" data-v="electronZ"></td><td>2</td></tr>
+<tr><td class="num">3</td><td>sideways (x) position inside the overlap of the bunches</td><td class="num">97.6 µm</td><td class="num" data-v="xSmear"></td><td>4</td></tr>
+<tr><td class="num">4</td><td>vertical (y) position inside the overlap</td><td class="num">8.80 µm</td><td class="num" data-v="ySmear"></td><td>4</td></tr>
+<tr><td class="num">5</td><td>the proton's horizontal angle</td><td class="num">220 µrad</td><td class="num" data-v="ionHorRandom"></td><td>6</td></tr>
+<tr><td class="num">6</td><td>the proton's vertical angle</td><td class="num">220 µrad</td><td class="num" data-v="ionVer"></td><td>6</td></tr>
+<tr><td class="num">7</td><td>the electron's horizontal angle</td><td class="num">145 µrad</td><td class="num" data-v="eHorRandom"></td><td>6</td></tr>
+<tr><td class="num">8</td><td>the electron's vertical angle</td><td class="num">105 µrad</td><td class="num" data-v="eVer"></td><td>6</td></tr>
+</tbody></table></div>
+<p>The generator behind these numbers is set up once per run with a <b>seed</b>, a starting number: the same seed
+gives the same sequence. Since <a href="https://github.com/eic/afterburner/pull/41">pull request #41</a> abconv picks
+a new seed for every run and prints it. The energy of the beams is missing from the list: abconv keeps the beam
+energies the generator wrote (step 8).</p>
+
+<h2 id="play">One event, stage by stage</h2>
+<p>The pictures below follow one event through the code. Stage 0 is the event as the generator wrote it. Each
+further stage is one of the eight steps of this page. Press <b>next stage</b>, and the pictures, the eight random
+numbers and the table show what that step adds. <b>Next event</b> repeats the same stage with new random numbers.
+There are three pictures: the event in the file, the collision region seen from above, and the directions of the two
+beams. The text calls them the event picture, the collision picture and the direction picture.</p>
+<p>Keep one thing in mind while you step through. Until the last stage the code only computes numbers on the side:
+a collision point and two beam directions. The event itself stays as the generator wrote it, and all of it changes
+in stage 8.</p>
+
+<div class="player" id="player">
+<div class="pl-bar">
+  <div class="pl-chips" id="pl-chips" role="group" aria-label="Stages"></div>
+  <div class="pl-nav">
+    <button type="button" class="ev pl-prev">previous stage</button>
+    <button type="button" class="ev pl-main pl-next">next stage</button>
+    <button type="button" class="ev" id="pl-ev" data-step="1">next event</button>
+    <span class="hint">event <b data-v="n"></b></span>
+  </div>
+</div>
+<p class="pl-title" aria-live="polite"><span id="pl-title"></span><span class="rnd" id="pl-rnd"></span></p>
+
+<div class="pv">
+  <div class="wide" id="pv-box-event">
+    <p class="fig-title">The event in the file</p>
+    <div class="plot" id="pv-event"></div>
+    <p class="pv-note" id="pv-event-note"></p>
+  </div>
+  <div id="pv-box-where">
+    <p class="fig-title">Computed so far: where and when the collision happens</p>
+    <div class="legend"><span><svg viewBox="0 0 22 12"><rect x="0" y="2" width="22" height="8" class="ar-p"/></svg>proton bunch</span>
+    <span><svg viewBox="0 0 22 12"><rect x="0" y="2" width="22" height="8" class="ar-e"/></svg>electron bunch</span>
+    <span><svg viewBox="0 0 22 12"><path d="M6.5,6 h9 M11,1.5 v9" class="ctr-p"/></svg>bunch centre</span>
+    <span><svg viewBox="0 0 22 12"><circle cx="11" cy="6" r="4.5" class="dot-p"/></svg>the proton</span>
+    <span><svg viewBox="0 0 22 12"><circle cx="11" cy="6" r="4.5" class="dot-e"/></svg>the electron</span>
+    <span><svg viewBox="0 0 22 12"><circle cx="11" cy="6" r="4.5" class="cur"/></svg>the collision</span></div>
+    <div class="plot" id="pv-where"></div>
+    <p class="pv-note" id="pv-where-note"></p>
+  </div>
+  <div id="pv-box-dir">
+    <p class="fig-title">Computed so far: which way each beam flies</p>
+    <div class="legend"><span><svg viewBox="0 0 22 12"><line x1="1" y1="6" x2="21" y2="6" class="ln-p ln-thick"/></svg>crab angle</span>
+    <span><svg viewBox="0 0 22 12"><line x1="0" y1="6" x2="22" y2="6" class="ln-p"/></svg>random angle</span>
+    <span><svg viewBox="0 0 22 12"><circle cx="11" cy="6" r="4.5" class="dot-p"/></svg>proton</span>
+    <span><svg viewBox="0 0 22 12"><circle cx="11" cy="6" r="4.5" class="dot-e"/></svg>electron</span>
+    <span><svg viewBox="0 0 22 12"><ellipse cx="11" cy="6" rx="10" ry="5" class="rms-p"/></svg>one rms of the random angle</span></div>
+    <div class="plot" id="pv-dir"></div>
+    <p class="pv-note" id="pv-dir-note"></p>
+  </div>
+</div>
+
+<p class="pl-sub">The eight random numbers of this event</p>
+<div class="draws" id="pv-draws"></div>
+
+<div class="pl-stage" data-stage="0">
+<p>This is what abconv reads. The generator made the event as if the two beams met exactly head-on: the proton beam
+of 100 GeV along +z, the electron beam of 10 GeV along −z, and the collision at the point (0, 0, 0) at time 0. The
+grey arrows stand for the particles the collision produced. Real beams at the EIC do not meet like this. The next
+eight stages compute the difference and apply it.</p>
+<p>The collision picture and the direction picture are empty and none of the eight random numbers is drawn, because
+nothing has been computed yet.</p>
+</div>
+
+<div class="pl-stage" data-stage="1" hidden>
+<p>The code reads the two beam particles from the event and divides the momentum of each by its energy. The result
+is the speed of each beam as a fraction of the speed of light. The event is only read.</p>
+<ul class="calc">
+<li>proton beam: \(v_p = |\vec p\,|/E\) = <span data-v="pP"></span> / 100 GeV = <b data-v="vP"></b></li>
+<li>electron beam: \(v_e\) = <span data-v="pE"></span> / 10 GeV = <b data-v="vE"></b></li>
+</ul>
+<p>The two speeds are used in stage 7.</p>
+<pre class="src" data-file="cpp/abconv/Converter.cc" data-lines="86-90"><code><span class="ln">86</span>for (const auto&amp; beam: get_beam_particles(evt)) {
+<span class="ln">87</span>    const FourVector&amp; mom = beam-&gt;momentum();
+<span class="ln">88</span>    if (mom.e() &lt;= 0 || mom.length() &lt;= 0) continue;
+<span class="ln">89</span>    (mom.z() &gt; 0 ? ion_beam_velocity : electron_beam_velocity) = mom.length() / mom.e();
+<span class="ln">90</span>}</code></pre>
+<p class="srclink"><code>Converter.cc</code> lines <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/abconv/Converter.cc#L86-L90">86-90</a></p>
+<p class="more">Every line of this stage with its explanation: <a href="#s1">Step 1</a>.</p>
+</div>
+
+<div class="pl-stage" data-stage="2" hidden>
+<p>A bunch is a long packet of particles, and any proton in it can hit any electron of the other bunch. Draws 1
+and 2 pick which ones: where the colliding proton sits, measured from the centre of its bunch along +z, and the same
+for the electron. The collision picture shows both bunches at time 0, the moment their centres pass each other, with the
+two chosen particles as dots.</p>
+<ul class="calc">
+<li>draw 1: \(z_p = \operatorname{Gauss}(70\ \text{mm})\) = <b data-v="ionZ"></b></li>
+<li>draw 2: \(z_e = \operatorname{Gauss}(7\ \text{mm})\) = <b data-v="electronZ"></b></li>
+</ul>
+<pre class="src" data-file="cpp/afterburner/Afterburner.cc" data-lines="51-52"><code><span class="ln">51</span>double ion_z = _smear.gauss(_cfg.ion_beam.rms_bunch_length);
+<span class="ln">52</span>double electron_z = _smear.gauss(_cfg.electron_beam.rms_bunch_length);</code></pre>
+<p class="srclink"><code>Afterburner.cc</code> lines <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/afterburner/Afterburner.cc#L51-L52">51-52</a></p>
+<p class="more">Every line of this stage with its explanation: <a href="#s2">Step 2</a>.</p>
+</div>
+
+<div class="pl-stage" data-stage="3" hidden>
+<p>The proton flies toward +z and the electron toward −z. Along the axis each advances by \(\cos(\theta_c/2)\) per
+unit of time. The collision picture runs the clock from time 0, forward or backward, until the two particles meet. That
+moment is the time of the collision and that place is its z. The sideways position is not computed yet, so the
+picture marks the collision with a vertical line.</p>
+<ul class="calc">
+<li>\(t_\text{int} = \dfrac{z_e - z_p}{2\cos(\theta_c/2)}\) = <span data-v="zDiff"></span> / 1.99984 = <b data-v="tInt"></b></li>
+<li>\(z_\text{int} = \dfrac{z_e + z_p}{2}\) = <span data-v="zSum"></span> / 2 = <b data-v="zInt"></b></li>
+</ul>
+<pre class="src" data-file="cpp/afterburner/Afterburner.cc" data-lines="72-73,75-76"><code><span class="ln">72</span>double c_c = cos(crossing_angle/2.0);
+<span class="ln">73</span>double t_c = tan(crossing_angle/2.0);
+<span class="ln"></span><span class="gap">...</span>
+<span class="ln">75</span>double t_int = (electron_z - ion_z)/(2.0*c_c);
+<span class="ln">76</span>double z_int = (electron_z + ion_z)/2.0;</code></pre>
+<p class="srclink"><code>Afterburner.cc</code> lines <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/afterburner/Afterburner.cc#L72-L73">72-73</a>, <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/afterburner/Afterburner.cc#L75-L76">75-76</a></p>
+<p class="more">Every line of this stage with its explanation: <a href="#s3">Step 3</a>.</p>
+</div>
+
+<div class="pl-stage" data-stage="4" hidden>
+<p>The beams cross at an angle. The bunch centres travel along the dashed paths, and at any moment both are at the
+same sideways position, the grey line. The crab cavities turn each bunch so that it lies along the axis, which puts
+the whole of both bunches on that line. The bunches also have a width. Draw 3 picks the sideways spot inside their
+overlap and draw 4 the height, which this view from above cannot show. At the end the code turns the point by half
+the crossing angle into the coordinates of the detector, whose z axis lies along the electron beam.</p>
+<ul class="calc">
+<li>sideways position of the bunches: \(x_\text{off} = t_\text{int}\,\sin(\theta_c/2)\) = <b data-v="xOffset"></b></li>
+<li>draw 3: \(x_\text{acc} = x_\text{off} + \operatorname{Gauss}(97.6\ \text{µm})\) = <span data-v="xOffset"></span> + (<span data-v="xSmear"></span>) = <b data-v="xAcc"></b></li>
+<li>draw 4: \(y = \operatorname{Gauss}(8.80\ \text{µm})\) = <b data-v="ySmear"></b></li>
+<li>in detector coordinates: x = <b data-v="vx"></b>, y = <b data-v="vy"></b>, z = <b data-v="vz"></b>, time = <b data-v="vt"></b></li>
+</ul>
+<pre class="src" data-file="cpp/afterburner/Afterburner.cc" data-lines="77-78,85,90,98"><code><span class="ln">77</span>double z_bunch_int = c_c*t_int;
+<span class="ln">78</span>double x_int = z_bunch_int*t_c;
+<span class="ln"></span><span class="gap">...</span>
+<span class="ln">85</span>x_int += _smear.gauss(sigma_hor);
+<span class="ln"></span><span class="gap">...</span>
+<span class="ln">90</span>y_int += _smear.gauss(sigma_ver);
+<span class="ln"></span><span class="gap">...</span>
+<span class="ln">98</span>RotY(crossing_angle/2.0,x_int,y_int,z_int,&amp;tmpVtxX,&amp;tmpVtxY,&amp;tmpVtxZ);</code></pre>
+<p class="srclink"><code>Afterburner.cc</code> lines <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/afterburner/Afterburner.cc#L77-L78">77-78</a>, <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/afterburner/Afterburner.cc#L85">85</a>, <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/afterburner/Afterburner.cc#L90">90</a>, <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/afterburner/Afterburner.cc#L98">98</a></p>
+<p class="more">Every line of this stage with its explanation: <a href="#s4">Step 4</a>.</p>
+</div>
+
+<div class="pl-stage" data-stage="5" hidden>
+<p>These values are the same for every event. The nominal directions are where the two beams point when nothing
+disturbs them: the electron beam along −z, the proton beam at −25 mrad from +z horizontally and +100 µrad
+vertically. The crab slope \(\kappa\) says how much extra horizontal angle a particle gets for each millimetre
+between it and the centre of its bunch. The direction picture now has its centre, the nominal direction of each
+beam.</p>
+<ul class="calc">
+<li>\(\hat u_p^{\,0}\) = (−0.024997, 0.000100, 0.999688) and \(\hat u_e^{\,0}\) = (0, 0, −1)</li>
+<li>\(\kappa = \dfrac{\theta_c/2}{\sqrt{\beta_\text{crab}\,\beta^*}}\): \(\kappa_p\) = <b>−0.704 µrad/mm</b> and \(\kappa_e\) = <b>−1.042 µrad/mm</b></li>
+</ul>
+<pre class="src" data-file="cpp/afterburner/Afterburner.cc" data-lines="237,243,268,271"><code><span class="ln">237</span>CLHEP::Hep3Vector ideal_electron_dir(0, 0, -1);
+<span class="ln"></span><span class="gap">...</span>
+<span class="ln">243</span>CLHEP::Hep3Vector ideal_ion_dir(std::sin(hor), std::cos(hor) * std::sin(ver), std::cos(hor) * std::cos(ver));
+<span class="ln"></span><span class="gap">...</span>
+<span class="ln">268</span>double ion_crab_hor = _cfg.crossing_angle_hor / 2.0 / sqrt(_cfg.ion_beam.beta_crab_hor * _cfg.ion_beam.beta_star_hor);
+<span class="ln"></span><span class="gap">...</span>
+<span class="ln">271</span>double electron_crab_hor = _cfg.crossing_angle_hor / 2.0 / sqrt(_cfg.electron_beam.beta_crab_hor * _cfg.electron_beam.beta_star_hor);</code></pre>
+<p class="srclink"><code>Afterburner.cc</code> lines <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/afterburner/Afterburner.cc#L237">237</a>, <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/afterburner/Afterburner.cc#L243">243</a>, <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/afterburner/Afterburner.cc#L268">268</a>, <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/afterburner/Afterburner.cc#L271">271</a></p>
+<p class="more">Every line of this stage with its explanation: <a href="#s5">Step 5</a>.</p>
+</div>
+
+<div class="pl-stage" data-stage="6" hidden>
+<p>The colliding proton does not fly exactly along its beam. Horizontally its direction gets the crab angle for its
+place in the bunch, the thick line in the direction picture, and a random angle on top. Vertically it gets a random
+angle only. The same holds for the electron. Draws 5 to 8 are these four random angles. The dots are the two
+directions of this event, and each dashed ring shows one rms of the random part.</p>
+<ul class="calc">
+<li>proton, horizontal: \(\varphi_h = \kappa_p z_p + \operatorname{Gauss}(220\ \text{µrad})\) = <span data-v="ionCrab"></span> + (<span data-v="ionHorRandom"></span>) = <b data-v="ionHor"></b></li>
+<li>proton, vertical: \(\varphi_v = \operatorname{Gauss}(220\ \text{µrad})\) = <b data-v="ionVer"></b></li>
+<li>electron, horizontal: \(\varphi_h = \kappa_e z_e + \operatorname{Gauss}(145\ \text{µrad})\) = <span data-v="eCrab"></span> + (<span data-v="eHorRandom"></span>) = <b data-v="eHor"></b></li>
+<li>electron, vertical: \(\varphi_v = \operatorname{Gauss}(105\ \text{µrad})\) = <b data-v="eVer"></b></li>
+<li>the proton then flies at <b data-v="ionAx"></b> horizontally and <b data-v="ionAy"></b> vertically from +z,
+  the electron at <b data-v="eAx"></b> and <b data-v="eAy"></b> from −z</li>
+</ul>
+<pre class="src" data-file="cpp/afterburner/Afterburner.cc" data-lines="123-125,129-132,135"><code><span class="ln">123</span>double horizontal_angle = vtx_z * crab_hor;                                     // horizontal angle 0
+<span class="ln">124</span>horizontal_angle = _smear.smear(horizontal_angle, beam_cfg.divergence_hor, SmearFuncs::Gauss);    // smear horizontal angle
+<span class="ln">125</span>CLHEP::HepRotation x_smear_in_accelerator_plane(accelerator_plane, horizontal_angle);      // central horizontal angle shift
+<span class="ln"></span><span class="gap">...</span>
+<span class="ln">129</span>double vertical_angle =  -vtx_z * crab_ver;                                             // vertical angle 0
+<span class="ln">130</span>vertical_angle = _smear.smear(vertical_angle, beam_cfg.divergence_ver, SmearFuncs::Gauss);   // smear vertical angle
+<span class="ln">131</span>auto out_accelerator_plane = accelerator_plane.cross(beam_dir);                             // vertical out acc plane
+<span class="ln">132</span>CLHEP::HepRotation y_smear_out_accelerator_plane(out_accelerator_plane, vertical_angle);    // central vertical angle shift
+<span class="ln"></span><span class="gap">...</span>
+<span class="ln">135</span>return y_smear_out_accelerator_plane * x_smear_in_accelerator_plane * beam_dir;</code></pre>
+<p class="srclink"><code>Afterburner.cc</code> lines <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/afterburner/Afterburner.cc#L123-L125">123-125</a>, <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/afterburner/Afterburner.cc#L129-L132">129-132</a>, <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/afterburner/Afterburner.cc#L135">135</a></p>
+<p class="more">Every line of this stage with its explanation, and the signs of the four angles: <a href="#s6">Step 6</a>.</p>
+</div>
+
+<div class="pl-stage" data-stage="7" hidden>
+<p>The code now has two target directions and two speeds. It computes one rotation and one boost that together
+carry the head-on beams onto the targets. The rotation turns the z axis onto a new axis \(\hat d\) that lies between
+the proton's target direction and the reverse of the electron's. The boost is a change to a frame that moves sideways, along \(\hat b\), and it makes both beams lean
+toward \(\hat b\). The event picture shows the targets as dashed lines. The event has not moved yet.</p>
+<ul class="calc">
+<li>angle between the two targets: \(\Theta\) = <b data-v="theta"></b></li>
+<li>strength of the boost: \(g = \gamma\beta\) = <b data-v="g"></b>, a speed of <b data-v="kms"></b></li>
+<li>lean of each beam: \(\alpha_p = \arctan(g/v_p)\) = <b data-v="alphaP"></b> and \(\alpha_e = \arctan(g/v_e)\) = <b data-v="alphaE"></b></li>
+<li>boost velocity: \(\vec\beta\) = (<b data-v="bx"></b>, <b data-v="by"></b>, <b data-v="bz"></b>)</li>
+<li>rotation: by <b data-v="rot"></b> about the axis \(\hat z \times \hat d\)</li>
+</ul>
+<pre class="src" data-file="cpp/afterburner/Afterburner.cc" data-lines="172-173,181-187,191,195"><code><span class="ln">172</span>const double sin_theta = u_ion.cross(u_e).mag();
+<span class="ln">173</span>const double cos_theta = -u_ion.dot(u_e);
+<span class="ln"></span><span class="gap">...</span>
+<span class="ln">181</span>const double g = 2 * sin_theta / (a * cos_theta + std::sqrt(a * a * cos_theta * cos_theta + 4 * k * sin_theta * sin_theta));
+<span class="ln">182</span>const double alpha_ion = std::atan(g / v_ion);
+<span class="ln">183</span>const double alpha_e = std::atan(g / v_e);
+<span class="ln">184</span>const double sin_sum = std::sin(alpha_ion + alpha_e);
+<span class="ln">185</span>beam_axis = ((std::sin(alpha_e) * u_ion - std::sin(alpha_ion) * u_e) / sin_sum).unit();
+<span class="ln">186</span>const CLHEP::Hep3Vector boost_dir = ((std::cos(alpha_e) * u_ion + std::cos(alpha_ion) * u_e) / sin_sum).unit();
+<span class="ln">187</span>boost = CLHEP::HepBoost(boost_dir * (g / std::sqrt(1 + g * g)));
+<span class="ln"></span><span class="gap">...</span>
+<span class="ln">191</span>const CLHEP::Hep3Vector rotation_axis = z_axis.cross(beam_axis);
+<span class="ln"></span><span class="gap">...</span>
+<span class="ln">195</span>rotation = CLHEP::HepRotation(rotation_axis / sin_rotation, std::atan2(sin_rotation, cos_rotation));</code></pre>
+<p class="srclink"><code>Afterburner.cc</code> lines <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/afterburner/Afterburner.cc#L172-L173">172-173</a>, <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/afterburner/Afterburner.cc#L181-L187">181-187</a>, <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/afterburner/Afterburner.cc#L191">191</a>, <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/afterburner/Afterburner.cc#L195">195</a></p>
+<p class="more">Every line of this stage with its explanation: <a href="#s7">Step 7</a>.</p>
+</div>
+
+<div class="pl-stage" data-stage="8" hidden>
+<p>Now the event changes. The momentum of every particle is rotated and then boosted. The position and time of
+every vertex get the same rotation and boost and are then shifted to the collision point of stage 4. The event picture
+first turns the event and then makes it lean. The table below shows the new numbers in purple.</p>
+<ul class="calc">
+<li>\(P' = \Lambda P\) with \(\Lambda = B(\vec\beta)\,R\): the proton beam energy goes from 100 GeV to <b data-v="eP8"></b>,
+  the electron beam energy from 10 GeV to <b data-v="eE8"></b>. Both grow by the factor \(\gamma\) = <span data-v="ckGp"></span>.</li>
+<li>\(X' = \Lambda X + X_\text{IP}\): the collision moves from (0, 0, 0) at time 0 to x = <b data-v="vx"></b>,
+  y = <b data-v="vy"></b>, z = <b data-v="vz"></b>, time = <b data-v="vt"></b></li>
+<li>check: the proton beam ends <span data-v="ckP"></span> from its target direction, the electron beam <span data-v="ckE"></span></li>
+</ul>
+<pre class="src" data-file="cpp/abconv/Converter.cc" data-lines="105,109-110,116-117,127"><code><span class="ln">105</span>const CLHEP::HepLorentzRotation transform = ab_result.boost * ab_result.rotation;
+<span class="ln"></span><span class="gap">...</span>
+<span class="ln">109</span>const CLHEP::HepLorentzVector q = transform * CLHEP::HepLorentzVector(mom.x(), mom.y(), mom.z(), mom.e());
+<span class="ln">110</span>p-&gt;set_momentum(FourVector(q.x(), q.y(), q.z(), q.t()));
+<span class="ln"></span><span class="gap">...</span>
+<span class="ln">116</span>const CLHEP::HepLorentzVector x = transform * CLHEP::HepLorentzVector(pos.x(), pos.y(), pos.z(), pos.t());
+<span class="ln">117</span>v-&gt;set_position(FourVector(x.x(), x.y(), x.z(), x.t()));
+<span class="ln"></span><span class="gap">...</span>
+<span class="ln">127</span>evt.shift_position_to(FourVector(vtx.x(), vtx.y(), vtx.z(), vtx.t()));</code></pre>
+<p class="srclink"><code>Converter.cc</code> lines <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/abconv/Converter.cc#L105">105</a>, <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/abconv/Converter.cc#L109-L110">109-110</a>, <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/abconv/Converter.cc#L116-L117">116-117</a>, <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/abconv/Converter.cc#L127">127</a></p>
+<p class="more">Every line of this stage with its explanation: <a href="#s8">Step 8</a>.</p>
+</div>
+
+<p class="pl-sub">The event in the file: <span id="pl-evstate"></span></p>
+<div class="table-wrap"><table id="tb-event">
+<thead><tr><th>particle</th><th class="num">p<sub>x</sub> (GeV)</th><th class="num">p<sub>y</sub> (GeV)</th><th class="num">p<sub>z</sub> (GeV)</th><th class="num">E (GeV)</th></tr></thead>
+<tbody></tbody></table>
+<table id="tb-event-pos">
+<thead><tr><th>vertex</th><th class="num">x (µm)</th><th class="num">y (µm)</th><th class="num">z (mm)</th><th class="num">time (ps)</th></tr></thead>
+<tbody></tbody></table></div>
+
+<div class="pl-foot">
+  <button type="button" class="ev pl-prev">previous stage</button>
+  <button type="button" class="ev pl-main pl-next">next stage</button>
+</div>
+</div>
+
+<section class="step" id="s1">
+<h2>Step 1. Beam speeds</h2>
+<p class="where">The event loop of abconv, <code>Converter.cc</code></p>
+<pre class="src" data-file="cpp/abconv/Converter.cc" data-lines="84-93"><code><span class="ln">84</span>double ion_beam_velocity = 1.0;
+<span class="ln">85</span>double electron_beam_velocity = 1.0;
+<span class="ln">86</span>for (const auto&amp; beam: get_beam_particles(evt)) {
+<span class="ln">87</span>    const FourVector&amp; mom = beam-&gt;momentum();
+<span class="ln">88</span>    if (mom.e() &lt;= 0 || mom.length() &lt;= 0) continue;
+<span class="ln">89</span>    (mom.z() &gt; 0 ? ion_beam_velocity : electron_beam_velocity) = mom.length() / mom.e();
+<span class="ln">90</span>}
+<span class="ln">91</span>
+<span class="ln">92</span>// Run afterburner calculation
+<span class="ln">93</span>auto ab_result = _afterburner-&gt;process_event(CLHEP::HepLorentzVector(0, 0, 0, 0), ion_beam_velocity, electron_beam_velocity);</code></pre>
+<p class="srclink"><code>Converter.cc</code> lines <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/abconv/Converter.cc#L84-L93">84-93</a></p>
+<p>For each of the two beam particles in the event, the code divides the size of the momentum by the energy. That is
+the particle's speed as a fraction of the speed of light. The beam that flies along +z is taken as the proton (ion)
+beam, the other as the electron beam. Then it calls the afterburner once for this event.</p>
+\[ v = \frac{|\vec p\,|}{E}, \qquad v_p = 1 - 4.4\times10^{-5}, \qquad v_e = 1 - 1.3\times10^{-9}. \]
+<p>The speeds are needed in step 7. A sideways push tilts a slow particle more than a fast one, and the 100 GeV proton
+is slower than light by 44 parts in a million. Ignoring that puts the proton beam 0.55 µrad off its direction.</p>
+</section>
+
+<section class="step" id="s2">
+<h2>Step 2. A place in each bunch</h2>
+<p class="where"><code>Afterburner.cc</code>, function <code>generate_vertx_with_bunch_interaction</code></p>
+<pre class="src" data-file="cpp/afterburner/Afterburner.cc" data-lines="51-52"><code><span class="ln">51</span>double ion_z = _smear.gauss(_cfg.ion_beam.rms_bunch_length);
+<span class="ln">52</span>double electron_z = _smear.gauss(_cfg.electron_beam.rms_bunch_length);</code></pre>
+<p class="srclink"><code>Afterburner.cc</code> lines <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/afterburner/Afterburner.cc#L51-L52">51-52</a></p>
+<p>A bunch holds a very large number of particles, and any proton can hit any electron. The code picks which ones:
+it draws where the colliding proton sits relative to the centre of its bunch, measured along +z, and the same for
+the electron. The proton flies toward +z, so a positive number puts it ahead of its bunch centre. The electron flies
+toward −z, so a positive number puts it behind its bunch centre. These two numbers decide most of what follows.</p>
+\[ z_p = \operatorname{Gauss}(\sigma_p), \qquad z_e = \operatorname{Gauss}(\sigma_e), \qquad \sigma_p = 70\ \text{mm}, \quad \sigma_e = 7\ \text{mm}. \]
+<figure>
+<p class="fig-title">The two bunches at the moment their centres meet</p>
+<div class="legend"><span><svg viewBox="0 0 22 12"><rect x="0" y="2" width="22" height="8" class="ar-p"/></svg>proton bunch, rms 70 mm</span>
+<span><svg viewBox="0 0 22 12"><rect x="0" y="2" width="22" height="8" class="ar-e"/></svg>electron bunch, rms 7 mm</span>
+<span><svg viewBox="0 0 22 12"><circle cx="11" cy="6" r="4.5" class="cur"/></svg>the two particles of this event</span></div>
+<div class="plot" id="pl-bunch"></div>
+<figcaption>How many particles sit at each distance from the bunch centre. Both curves have the same area. The
+proton bunch is ten times longer, so the proton can sit far from its centre while the electron is always close to
+its own.</figcaption>
+</figure>
+<div class="vals"><div class="head"><span>Event <b data-v="n"></b></span><button type="button" class="ev" data-step="1">next event</button></div>
+<dl><div><dt>proton's place \(z_p\)</dt><dd data-v="ionZ"></dd></div><div><dt>electron's place \(z_e\)</dt><dd data-v="electronZ"></dd></div></dl></div>
+</section>
+
+<section class="step" id="s3">
+<h2>Step 3. Time and z of the collision</h2>
+<p class="where"><code>Afterburner.cc</code>, same function</p>
+<pre class="src" data-file="cpp/afterburner/Afterburner.cc" data-lines="72-76"><code><span class="ln">72</span>double c_c = cos(crossing_angle/2.0);
+<span class="ln">73</span>double t_c = tan(crossing_angle/2.0);
+<span class="ln">74</span>
+<span class="ln">75</span>double t_int = (electron_z - ion_z)/(2.0*c_c);
+<span class="ln">76</span>double z_int = (electron_z + ion_z)/2.0;</code></pre>
+<p class="srclink"><code>Afterburner.cc</code> lines <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/afterburner/Afterburner.cc#L72-L76">72-76</a></p>
+<p>The code works in the <b>accelerator frame</b>: a coordinate system whose z axis lies halfway between the two
+beams. In it the proton beam flies at half the crossing angle to one side of the axis and the electron beam at half
+the crossing angle to the other side. So along that axis each particle advances by \(\cos(\theta_c/2)\) per unit of
+time (the speed of light is 1). Time zero is the moment the two bunch centres pass each other. The proton starts at
+\(z_p\) and moves forward, the electron starts at \(z_e\) and moves backward:</p>
+\[ z_\text{proton}(t) = z_p + t\cos\tfrac{\theta_c}{2}, \qquad z_\text{electron}(t) = z_e - t\cos\tfrac{\theta_c}{2}. \]
+<p>They collide when the two are equal. That gives the time of the collision and its position along the axis:</p>
+\[ t_\text{int} = \frac{z_e - z_p}{2\cos(\theta_c/2)}, \qquad z_\text{int} = \frac{z_e + z_p}{2}. \]
+<figure>
+<p class="fig-title">Position against time: the two bunches, this event's two particles and the collisions</p>
+<div class="legend"><span><svg viewBox="0 0 22 12"><rect x="0" y="1" width="22" height="10" class="band-p"/></svg>proton bunch, 70 mm long</span>
+<span><svg viewBox="0 0 22 12"><rect x="0" y="3" width="22" height="6" class="band-e"/></svg>electron bunch, 7 mm long</span>
+<span><svg viewBox="0 0 22 12"><line x1="0" y1="6" x2="22" y2="6" class="ln-p"/></svg>this event's proton</span>
+<span><svg viewBox="0 0 22 12"><line x1="0" y1="6" x2="22" y2="6" class="ln-e"/></svg>this event's electron</span>
+<span><svg viewBox="0 0 22 12"><circle cx="11" cy="6" r="4.5" class="cur"/></svg>this event's collision</span>
+<span><svg viewBox="0 0 22 12"><circle cx="11" cy="6" r="2.5" class="pt-n"/></svg>collisions of 1 200 other events</span></div>
+<div class="plot" id="pl-world"></div>
+<figcaption>This picture plots position along the axis (horizontal) against time (vertical, later is up). It has no
+sideways direction, so it does not show the beams crossing at an angle.
+<ul>
+<li><b>Lines</b>: the paths of this event's proton and electron. Both move at the speed of light, the proton toward
++z and the electron toward −z, so the lines are at 45° to the axes. Where they cross, the two particles are at
+the same place at the same time: the collision.</li>
+<li><b>Shaded strips</b>: the two bunches, drawn out to one rms on each side of their centres. The proton bunch is
+70 mm long, so its strip is wide. The electron bunch is 7 mm long, so its strip is narrow.</li>
+<li><b>Grey dots</b>: the collisions of other events. A collision needs a proton and an electron, so the dots lie
+where the two strips overlap. That region is long and thin and runs along the electron strip: its length comes from
+the length of the proton bunch and its thickness from the length of the electron bunch.</li>
+<li><b>Order in time</b>: the short electron bunch passes through the long proton bunch from its head to its tail.
+Early collisions are with protons at the head, at positive z. Late collisions are with protons at the tail, at
+negative z.</li>
+</ul>
+The widths of the bunches and the crab cavities do not enter here. They decide the sideways position, in step 4.</figcaption>
+</figure>
+<p>Both results are half a sum or difference of two Gaussian numbers, so both are Gaussian again. Their rms is
+\(\tfrac12\sqrt{\sigma_p^2+\sigma_e^2}\) = 35.2 mm for z and, divided by the speed of light, 117 ps for the time.</p>
+<div class="vals"><div class="head"><span>Event <b data-v="n"></b></span><button type="button" class="ev" data-step="1">next event</button></div>
+<dl><div><dt>\(z_e - z_p\)</dt><dd data-v="zDiff"></dd></div><div><dt>time \(t_\text{int}\)</dt><dd data-v="tInt"></dd></div>
+<div><dt>\(z_e + z_p\)</dt><dd data-v="zSum"></dd></div><div><dt>position \(z_\text{int}\)</dt><dd data-v="zInt"></dd></div></dl></div>
+</section>
+
+<section class="step" id="s4">
+<h2>Step 4. The sideways position of the collision</h2>
+<p class="where"><code>Afterburner.cc</code>, same function</p>
+
+<h3>Sideways drift of the bunches</h3>
+<pre class="src" data-file="cpp/afterburner/Afterburner.cc" data-lines="77-78"><code><span class="ln">77</span>double z_bunch_int = c_c*t_int;
+<span class="ln">78</span>double x_int = z_bunch_int*t_c;</code></pre>
+<p class="srclink"><code>Afterburner.cc</code> lines <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/afterburner/Afterburner.cc#L77-L78">77-78</a></p>
+<p>Look at the collision region from above, in the accelerator frame. The proton bunch travels toward +z on a
+straight path that makes half the crossing angle, 12.5 mrad, with the axis. The electron bunch travels toward −z on
+a path that makes the same angle with the axis. The two paths cross at the origin, and the two bunch centres are
+there together at time zero. Along the axis the bunches move against each other. Sideways they move together, by
+\(\sin(\theta_c/2)\) per unit of time. So at any moment the two centres have the same sideways position: on one side
+of the axis before time zero, on the other side after it.</p>
+<p>A bunch is a thin cloud of particles. The proton bunch is 70 mm long and 0.14 mm wide (rms). If each cloud
+pointed along its own path, the two would meet at an angle and overlap only in part. The crab cavities prevent
+that. A crab cavity pushes the head of a bunch sideways one way and its tail the other way, so that the bunch lies
+along the axis when it reaches the collision region (step 5 has the details). The bunch still travels along its
+slanted path, the way a crab walks sideways. Both clouds then lie on one line parallel to the axis at every moment
+and pass through each other over their whole length.</p>
+<p>The code needs the sideways position of that line at the time of the collision:</p>
+\[ x_\text{off} = \underbrace{t_\text{int}\cos\tfrac{\theta_c}{2}}_{\texttt{z\_bunch\_int}}\;\tan\tfrac{\theta_c}{2}
+ = t_\text{int}\,\sin\tfrac{\theta_c}{2}. \]
+<p>An early collision (negative time) happens while the bunches are still on the side they come from, a late one
+after they have crossed the axis. This is the model of the EIC beam-effects note, section 3.1.</p>
+<figure>
+<p class="fig-title">The two bunches and this event's two particles, seen from above</p>
+<div class="legend"><span><svg viewBox="0 0 22 12"><rect x="0" y="2" width="22" height="8" class="ar-p"/></svg>proton bunch</span>
+<span><svg viewBox="0 0 22 12"><rect x="0" y="2" width="22" height="8" class="ar-e"/></svg>electron bunch</span>
+<span><svg viewBox="0 0 22 12"><line x1="0" y1="6" x2="22" y2="6" class="ln-p ln-dash"/><path d="M6.5,6 h9 M11,1.5 v9" class="ctr-p"/></svg>bunch centre and its path</span>
+<span><svg viewBox="0 0 22 12"><line x1="0" y1="6" x2="22" y2="6" class="ln-off"/></svg>sideways position of both bunches</span>
+<span><svg viewBox="0 0 22 12"><circle cx="6" cy="6" r="4" class="dot-p"/><circle cx="16" cy="6" r="4" class="dot-e"/></svg>this event's proton and electron</span>
+<span><svg viewBox="0 0 22 12"><circle cx="11" cy="6" r="4.5" class="cur"/></svg>the collision</span></div>
+<div class="plot" id="pl-acc"></div>
+<div class="tctl"><label for="acc-t">time</label><input type="range" id="acc-t" min="-400" max="400" step="1" value="0"><button type="button" class="ev" id="acc-play">play</button></div>
+<p class="readout" id="acc-read"></p>
+<figcaption>The picture shows one moment. The slider moves that moment, and it starts at the time of this event's
+collision.
+<ul>
+<li><b>Dashed lines</b>: the paths of the two bunch centres (crosses), with an arrowhead in the direction of travel.
+The centres pass each other at the origin at time zero.</li>
+<li><b>Grey line</b>: the sideways position that both bunches have at the moment shown. At the time of the collision,
+<span data-v="tIntPs"></span>, it is at \(x_\text{off}\) = <span data-v="xOffset"></span>.</li>
+<li><b>Bunches</b>: each outline is drawn at one rms and the shading fades out at three rms, so a particle can lie
+well outside the outline.</li>
+<li><b>Curved lines</b>: each joins a bunch centre to this event's particle of that bunch. The proton sits at
+<span data-v="ionZ"></span> from its centre (<span data-v="ionRms"></span>) and the electron at
+<span data-v="electronZ"></span> from its centre (<span data-v="eRms"></span>); these are the two draws of step 2.
+The particles ride with their bunches.</li>
+<li><b>Purple dot</b>: the collision, the point where the two particles meet. At the time of the collision it
+lies <span data-v="xSmear"></span> off the grey line. That distance is the random draw explained next.</li>
+<li><b>Scale</b>: the sideways direction is stretched about <span id="acc-stretch">75</span> times, so the paths look
+steep although each makes only 12.5 mrad with the axis.</li>
+</ul></figcaption>
+</figure>
+
+<h3>A random spot inside the overlap</h3>
+<pre class="src" data-file="cpp/afterburner/Afterburner.cc" data-lines="37-40,55-60,82-91"><code><span class="ln">37</span>double ab::Afterburner::get_collision_width(const double widthA, const double widthB)
+<span class="ln">38</span>{
+<span class="ln">39</span>    return widthA * widthB / sqrt(widthA * widthA + widthB * widthB);
+<span class="ln">40</span>}
+<span class="ln"></span><span class="gap">...</span>
+<span class="ln">55</span>double had_bunch_rms_hor = sqrt(_cfg.ion_beam.beta_star_hor * _cfg.ion_beam.rms_emittance_hor);
+<span class="ln">56</span>double had_bunch_rms_ver = sqrt(_cfg.ion_beam.beta_star_ver * _cfg.ion_beam.rms_emittance_ver);
+<span class="ln">57</span>double lep_bunch_rms_hor = sqrt(_cfg.electron_beam.beta_star_hor * _cfg.electron_beam.rms_emittance_hor);
+<span class="ln">58</span>double lep_bunch_rms_ver = sqrt(_cfg.electron_beam.beta_star_ver * _cfg.electron_beam.rms_emittance_ver);
+<span class="ln">59</span>double sigma_hor = get_collision_width(had_bunch_rms_hor, lep_bunch_rms_hor);
+<span class="ln">60</span>double sigma_ver = get_collision_width(had_bunch_rms_ver, lep_bunch_rms_ver);
+<span class="ln"></span><span class="gap">...</span>
+<span class="ln">82</span>double y_int = 0.;
+<span class="ln">83</span>if(abs(sigma_hor) &gt; 1e-9)
+<span class="ln">84</span>{
+<span class="ln">85</span>    x_int += _smear.gauss(sigma_hor);
+<span class="ln">86</span>}
+<span class="ln">87</span>
+<span class="ln">88</span>if(abs(sigma_ver) &gt; 1e-9)
+<span class="ln">89</span>{
+<span class="ln">90</span>    y_int += _smear.gauss(sigma_ver);
+<span class="ln">91</span>}</code></pre>
+<p class="srclink"><code>Afterburner.cc</code> lines <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/afterburner/Afterburner.cc#L37-L40">37-40</a>, <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/afterburner/Afterburner.cc#L55-L60">55-60</a>, <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/afterburner/Afterburner.cc#L82-L91">82-91</a></p>
+<p>So far only the centre line of each bunch mattered. The clouds also have a width: at the IP it is
+\(\sqrt{\beta^*\varepsilon}\) for each beam. A collision needs a proton and an electron at the same spot, so the
+chance of a collision at some sideways position is the product of the two bunch profiles. The product of two
+Gaussians is a Gaussian that is narrower than both:</p>
+\[ \sigma_x = \frac{\sigma_{x,p}\,\sigma_{x,e}}{\sqrt{\sigma_{x,p}^2+\sigma_{x,e}^2}}. \]
+<p>The proton bunch has \(\sigma_{x,p} = \sqrt{630\ \text{mm}\times 30\ \text{nm}}\) = 137.5 µm and the electron
+bunch \(\sigma_{x,e}\) = 138.6 µm, which gives \(\sigma_x\) = 97.6 µm. The same formula for the vertical widths,
+12.41 and 12.49 µm, gives \(\sigma_y\) = 8.80 µm. The code adds one draw to the sideways position of the bunches and
+takes one draw for the height:</p>
+\[ x_\text{acc} = x_\text{off} + \operatorname{Gauss}(\sigma_x), \qquad y = \operatorname{Gauss}(\sigma_y). \]
+<p>In the picture above, at the time of the collision, the first draw is the distance of the purple dot from the
+grey line, <span data-v="xSmear"></span> in this event. The height cannot be seen from above.</p>
+
+<h3>Rotation into detector coordinates</h3>
+<pre class="src" data-file="cpp/afterburner/Afterburner.cc" data-lines="15-20,95-102"><code><span class="ln">15</span>static void RotY(double theta, double xin, double yin, double zin, double *xout, double *yout, double *zout) {
+<span class="ln">16</span>
+<span class="ln">17</span>    *xout = xin*cos(theta) + zin*sin(theta);
+<span class="ln">18</span>    *yout = yin;
+<span class="ln">19</span>    *zout = zin*cos(theta) - xin*sin(theta);
+<span class="ln">20</span>}
+<span class="ln"></span><span class="gap">...</span>
+<span class="ln">95</span>double tmpVtxX, tmpVtxY, tmpVtxZ;
+<span class="ln">96</span>tmpVtxX = tmpVtxY = tmpVtxZ = 0.;
+<span class="ln">97</span>
+<span class="ln">98</span>RotY(crossing_angle/2.0,x_int,y_int,z_int,&amp;tmpVtxX,&amp;tmpVtxY,&amp;tmpVtxZ);
+<span class="ln">99</span>
+<span class="ln">100</span>CLHEP::Hep3Vector collision_center(tmpVtxX, tmpVtxY, tmpVtxZ);
+<span class="ln">101</span>ab::BunchInteractionResult result;
+<span class="ln">102</span>result.vertex.set(collision_center, t_int);</code></pre>
+<p class="srclink"><code>Afterburner.cc</code> lines <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/afterburner/Afterburner.cc#L15-L20">15-20</a>, <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/afterburner/Afterburner.cc#L95-L102">95-102</a></p>
+<p>The detector's z axis lies along the electron beam, half a crossing angle away from the accelerator axis. The
+function <code>RotY</code> turns the point by that angle about the vertical axis. (The comment on line 93 names the
+frames the other way round; the arithmetic goes from the accelerator frame to the detector frame.) Time and height do
+not change:</p>
+\[ x = x_\text{acc}\cos\tfrac{\theta_c}{2} + z_\text{int}\sin\tfrac{\theta_c}{2}, \qquad
+   z = z_\text{int}\cos\tfrac{\theta_c}{2} - x_\text{acc}\sin\tfrac{\theta_c}{2}, \qquad t = t_\text{int}. \]
+<p>Put steps 3 and 4 into the formula for x and the proton's place cancels exactly:</p>
+\[ x = z_e\,\sin\tfrac{\theta_c}{2} + \operatorname{Gauss}(\sigma_x)\cos\tfrac{\theta_c}{2} \;\approx\; -12.5\ \tfrac{\text{µm}}{\text{mm}}\times z_e + \operatorname{Gauss}(97.6\ \text{µm}). \]
+<p>So the sideways position of the collision follows the electron's place in its bunch. This is the effect of crab
+crossing on the collision point. The electron's place is also what the sum of the collision's z and time measures
+(\(z + t \approx z_e\)), which is how it can be seen in data.</p>
+<figure>
+<p class="fig-title">Sideways position of the collision in 1 200 events</p>
+<div class="panels">
+<div><div class="plot" id="pl-xe"></div></div>
+<div><div class="plot" id="pl-xz"></div></div>
+</div>
+<figcaption>Left: against the electron's place in its bunch. The line is \(x = z_e\sin(\theta_c/2)\), a slope of
+−12.5 µm per mm. Right: the same events against the collision's z. Almost no slope is left, because z is set mostly
+by the proton's place. The purple dot is this event.</figcaption>
+</figure>
+<div class="vals"><div class="head"><span>Event <b data-v="n"></b></span><button type="button" class="ev" data-step="1">next event</button></div>
+<dl><div><dt>offset \(x_\text{off}\)</dt><dd data-v="xOffset"></dd></div><div><dt>draw 3, x</dt><dd data-v="xSmear"></dd></div>
+<div><dt>\(x_\text{acc}\)</dt><dd data-v="xAcc"></dd></div><div><dt>draw 4, y</dt><dd data-v="ySmear"></dd></div>
+<div><dt>collision x</dt><dd data-v="vx"></dd></div><div><dt>collision y</dt><dd data-v="vy"></dd></div>
+<div><dt>collision z</dt><dd data-v="vz"></dd></div><div><dt>collision time</dt><dd data-v="vt"></dd></div></dl></div>
+</section>
+
+<section class="step" id="s5">
+<h2>Step 5. The nominal beam directions and the crab slope</h2>
+<p class="where"><code>Afterburner.cc</code>, function <code>process_event</code></p>
+<pre class="src" data-file="cpp/afterburner/Afterburner.cc" data-lines="237-243,268-272"><code><span class="ln">237</span>CLHEP::Hep3Vector ideal_electron_dir(0, 0, -1);
+<span class="ln">238</span>// Ion beam direction: crossing_angle_hor is its angle to +z in the x-z plane (positive toward +x),
+<span class="ln">239</span>// crossing_angle_ver its angle to +z in the y-z plane (positive toward +y). eicBeamShape (Pythia8) builds the same
+<span class="ln">240</span>// vector: RotXY(mXAngle, -mXAngleY) applied to +z.
+<span class="ln">241</span>const double hor = _cfg.crossing_angle_hor;
+<span class="ln">242</span>const double ver = _cfg.crossing_angle_ver;
+<span class="ln">243</span>CLHEP::Hep3Vector ideal_ion_dir(std::sin(hor), std::cos(hor) * std::sin(ver), std::cos(hor) * std::cos(ver));
+<span class="ln"></span><span class="gap">...</span>
+<span class="ln">268</span>double ion_crab_hor = _cfg.crossing_angle_hor / 2.0 / sqrt(_cfg.ion_beam.beta_crab_hor * _cfg.ion_beam.beta_star_hor);
+<span class="ln">269</span>double ion_crab_ver = 0;
+<span class="ln">270</span>
+<span class="ln">271</span>double electron_crab_hor = _cfg.crossing_angle_hor / 2.0 / sqrt(_cfg.electron_beam.beta_crab_hor * _cfg.electron_beam.beta_star_hor);
+<span class="ln">272</span>double electron_crab_ver = 0;</code></pre>
+<p class="srclink"><code>Afterburner.cc</code> lines <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/afterburner/Afterburner.cc#L237-L243">237-243</a>, <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/afterburner/Afterburner.cc#L268-L272">268-272</a></p>
+<p>These lines draw nothing. They compute the same values for every event. First the two directions the beams have
+when nothing disturbs them, written as <b>unit vectors</b> (arrows of length 1). The electron beam defines the −z
+axis. The proton beam is tilted by the horizontal angle \(\theta_c\) and the vertical angle \(\theta_v\) = +100 µrad:</p>
+\[ \hat u_e^{\,0} = (0,\,0,\,-1), \qquad \hat u_p^{\,0} = (\sin\theta_c,\ \cos\theta_c\,\sin\theta_v,\ \cos\theta_c\,\cos\theta_v) = (-0.024997,\ 0.000100,\ 0.999688). \]
+<p>Then the <b>crab slope</b>. A crab cavity is a device in the ring that pushes the head of a bunch sideways one way
+and its tail the other way, so that the bunch arrives at the IP turned by half the crossing angle (the bunches lying
+along the axis in step 4). The price is that a particle away from the bunch centre arrives with a small extra angle, proportional
+to its distance z from the centre (beam-effects note, equation 11):</p>
+\[ \delta(z) = \kappa\,z, \qquad \kappa = \frac{\theta_c/2}{\sqrt{\beta_\text{crab}\,\beta^*}}, \qquad
+\kappa_p = \frac{-12.5\ \text{mrad}}{\sqrt{500\ \text{m}\times 0.63\ \text{m}}} = -0.704\ \tfrac{\text{µrad}}{\text{mm}}, \quad
+\kappa_e = -1.042\ \tfrac{\text{µrad}}{\text{mm}}. \]
+<p>There is no vertical crab slope (<code>ion_crab_ver = 0</code>), because the bunches are turned in the horizontal
+plane only.</p>
+</section>
+
+<section class="step" id="s6">
+<h2>Step 6. The directions of the two beams in this event</h2>
+<p class="where"><code>Afterburner.cc</code>, function <code>smear_beam_divergence</code>, called once per beam</p>
+<pre class="src" data-file="cpp/afterburner/Afterburner.cc" data-lines="274-275,117-136"><code><span class="ln">274</span>CLHEP::Hep3Vector real_ion_dir = smear_beam_divergence(ideal_ion_dir, _cfg.ion_beam, bunch_one_z, ion_crab_hor, ion_crab_ver);
+<span class="ln">275</span>CLHEP::Hep3Vector real_electron_dir = smear_beam_divergence(ideal_electron_dir, _cfg.electron_beam, bunch_two_z, electron_crab_hor, electron_crab_ver);
+<span class="ln"></span><span class="gap">...</span>
+<span class="ln">117</span>CLHEP::Hep3Vector ab::Afterburner::smear_beam_divergence(const CLHEP::Hep3Vector &amp;beam_dir, const ab::BeamConfig&amp; beam_cfg, const double vtx_z, const double crab_hor, const double crab_ver) {
+<span class="ln">118</span>
+<span class="ln">119</span>    // y direction in accelerator
+<span class="ln">120</span>    static const CLHEP::Hep3Vector accelerator_plane(0, 1, 0);
+<span class="ln">121</span>
+<span class="ln">122</span>    // Horizontal
+<span class="ln">123</span>    double horizontal_angle = vtx_z * crab_hor;                                     // horizontal angle 0
+<span class="ln">124</span>    horizontal_angle = _smear.smear(horizontal_angle, beam_cfg.divergence_hor, SmearFuncs::Gauss);    // smear horizontal angle
+<span class="ln">125</span>    CLHEP::HepRotation x_smear_in_accelerator_plane(accelerator_plane, horizontal_angle);      // central horizontal angle shift
+<span class="ln">126</span>
+<span class="ln">127</span>
+<span class="ln">128</span>    // Vertical
+<span class="ln">129</span>    double vertical_angle =  -vtx_z * crab_ver;                                             // vertical angle 0
+<span class="ln">130</span>    vertical_angle = _smear.smear(vertical_angle, beam_cfg.divergence_ver, SmearFuncs::Gauss);   // smear vertical angle
+<span class="ln">131</span>    auto out_accelerator_plane = accelerator_plane.cross(beam_dir);                             // vertical out acc plane
+<span class="ln">132</span>    CLHEP::HepRotation y_smear_out_accelerator_plane(out_accelerator_plane, vertical_angle);    // central vertical angle shift
+<span class="ln">133</span>
+<span class="ln">134</span>    // Resulting
+<span class="ln">135</span>    return y_smear_out_accelerator_plane * x_smear_in_accelerator_plane * beam_dir;
+<span class="ln">136</span>}</code></pre>
+<p class="srclink"><code>Afterburner.cc</code> lines <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/afterburner/Afterburner.cc#L274-L275">274-275</a>, <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/afterburner/Afterburner.cc#L117-L136">117-136</a></p>
+<p>The colliding proton does not fly exactly along the beam. Its direction differs by two small angles. The
+horizontal one is the crab angle of step 5 plus a random part, the <b>divergence</b>. The vertical one is random
+only. The argument called <code>vtx_z</code> is the particle's place in its bunch from step 2 (z<sub>p</sub> or
+z<sub>e</sub>), and the factor <code>-vtx_z * crab_ver</code> is zero:</p>
+\[ \varphi_h = \kappa\,z_\text{bunch} + \operatorname{Gauss}(\sigma'_h), \qquad \varphi_v = \operatorname{Gauss}(\sigma'_v). \]
+<p>The code then turns the nominal direction twice. \(R(\hat n, \varphi)\) means: rotate by the angle \(\varphi\)
+about the axis \(\hat n\). First about the vertical axis \(\hat y\), which moves the direction horizontally. Then
+about the axis \(\hat y \times \hat u^{\,0}\), which is horizontal and perpendicular to the beam, and moves the
+direction up or down:</p>
+\[ \hat u = R\big(\hat y\times\hat u^{\,0},\ \varphi_v\big)\; R\big(\hat y,\ \varphi_h\big)\; \hat u^{\,0}. \]
+<p>For angles this small the result is simple. The proton's horizontal angle becomes \(\theta_c + \varphi_h\) and its
+vertical angle \(\theta_v - \varphi_v\). The electron's two angles to the −z axis become \(-\varphi_h\) and
+\(-\varphi_v\).</p>
+<figure>
+<p class="fig-title">The proton's direction in 1 200 events</p>
+<div class="panels">
+<div><div class="plot" id="pl-crab"></div></div>
+<div><div class="plot" id="pl-cloud"></div></div>
+</div>
+<figcaption>Left: the proton's horizontal angle, measured from −25 mrad, against its place in the bunch. The line is
+the crab slope, −0.704 µrad per mm; the scatter around it is the divergence. Right: horizontal against vertical
+angle. The cloud is centred on the nominal direction (0 and +100 µrad). The purple dot is this event.</figcaption>
+</figure>
+<div class="vals"><div class="head"><span>Event <b data-v="n"></b></span><button type="button" class="ev" data-step="1">next event</button></div>
+<dl><div><dt>proton: crab part \(\kappa_p z_p\)</dt><dd data-v="ionCrab"></dd></div><div><dt>proton: draw 5</dt><dd data-v="ionHorRandom"></dd></div>
+<div><dt>proton: draw 6</dt><dd data-v="ionVer"></dd></div><div><dt>proton horizontal angle</dt><dd data-v="ionAx"></dd></div>
+<div><dt>proton vertical angle</dt><dd data-v="ionAy"></dd></div><div><dt>electron: crab part \(\kappa_e z_e\)</dt><dd data-v="eCrab"></dd></div>
+<div><dt>electron: draw 7</dt><dd data-v="eHorRandom"></dd></div><div><dt>electron: draw 8</dt><dd data-v="eVer"></dd></div>
+<div><dt>electron horizontal angle</dt><dd data-v="eAx"></dd></div><div><dt>electron vertical angle</dt><dd data-v="eAy"></dd></div></dl></div>
+</section>
+
+<section class="step" id="s7">
+<h2>Step 7. The rotation and the boost</h2>
+<p class="where"><code>Afterburner.cc</code>, function <code>crossing_transform</code></p>
+<pre class="src" data-file="cpp/afterburner/Afterburner.cc" data-lines="300,169-200"><code><span class="ln">300</span>crossing_transform(real_ion_dir, real_electron_dir, ion_beam_velocity, electron_beam_velocity, result.boost, result.rotation);
+<span class="ln"></span><span class="gap">...</span>
+<span class="ln">169</span>const CLHEP::Hep3Vector z_axis(0, 0, 1);
+<span class="ln">170</span>const CLHEP::Hep3Vector u_ion = ion_dir.unit();
+<span class="ln">171</span>const CLHEP::Hep3Vector u_e = electron_dir.unit();
+<span class="ln">172</span>const double sin_theta = u_ion.cross(u_e).mag();
+<span class="ln">173</span>const double cos_theta = -u_ion.dot(u_e);
+<span class="ln">174</span>
+<span class="ln">175</span>CLHEP::Hep3Vector beam_axis = u_ion;      // the head-on beam axis in the crossing frame
+<span class="ln">176</span>boost = CLHEP::HepBoost();
+<span class="ln">177</span>if (sin_theta &gt; 0) {
+<span class="ln">178</span>    const double a = 1 / v_ion + 1 / v_e;
+<span class="ln">179</span>    const double k = 1 / (v_ion * v_e);
+<span class="ln">180</span>    // the positive root g of k tan(Theta) g^2 + a g - tan(Theta) = 0, in a form exact for any 0 &lt; Theta &lt; pi
+<span class="ln">181</span>    const double g = 2 * sin_theta / (a * cos_theta + std::sqrt(a * a * cos_theta * cos_theta + 4 * k * sin_theta * sin_theta));
+<span class="ln">182</span>    const double alpha_ion = std::atan(g / v_ion);
+<span class="ln">183</span>    const double alpha_e = std::atan(g / v_e);
+<span class="ln">184</span>    const double sin_sum = std::sin(alpha_ion + alpha_e);
+<span class="ln">185</span>    beam_axis = ((std::sin(alpha_e) * u_ion - std::sin(alpha_ion) * u_e) / sin_sum).unit();
+<span class="ln">186</span>    const CLHEP::Hep3Vector boost_dir = ((std::cos(alpha_e) * u_ion + std::cos(alpha_ion) * u_e) / sin_sum).unit();
+<span class="ln">187</span>    boost = CLHEP::HepBoost(boost_dir * (g / std::sqrt(1 + g * g)));
+<span class="ln">188</span>}
+<span class="ln">189</span>
+<span class="ln">190</span>// the smallest rotation that turns +z onto the beam axis
+<span class="ln">191</span>const CLHEP::Hep3Vector rotation_axis = z_axis.cross(beam_axis);
+<span class="ln">192</span>const double sin_rotation = rotation_axis.mag();
+<span class="ln">193</span>const double cos_rotation = z_axis.dot(beam_axis);
+<span class="ln">194</span>if (sin_rotation &gt; 0) {
+<span class="ln">195</span>    rotation = CLHEP::HepRotation(rotation_axis / sin_rotation, std::atan2(sin_rotation, cos_rotation));
+<span class="ln">196</span>} else if (cos_rotation &gt; 0) {
+<span class="ln">197</span>    rotation = CLHEP::HepRotation();
+<span class="ln">198</span>} else {
+<span class="ln">199</span>    rotation = CLHEP::HepRotation(CLHEP::Hep3Vector(0, 1, 0), M_PI);
+<span class="ln">200</span>}</code></pre>
+<p class="srclink"><code>Afterburner.cc</code> lines <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/afterburner/Afterburner.cc#L300">300</a>, <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/afterburner/Afterburner.cc#L169-L200">169-200</a></p>
+<p>Now the code knows where the two beams should point, \(\hat u_p\) and \(\hat u_e\). The head-on event has them along
++z and −z. The task: find one transformation that carries the head-on beams onto these two directions. Applied to
+every particle, it then carries the whole event with them.</p>
+<p>A rotation alone cannot do it: it turns both beams together, and they stay back to back. The second tool is a
+<b>Lorentz boost</b>: looking at the event from a frame that moves with speed \(\beta\) (as a fraction of the speed
+of light). A boost across the beam axis gives every particle extra sideways momentum, so both beams lean toward the
+boost direction and are no longer back to back. The code uses a rotation \(R\) followed by a boost \(B\).</p>
+<figure>
+<p class="fig-title">Rotation, then boost (angles drawn about 16 times too large)</p>
+<div class="three">
+<div><svg viewBox="0 0 220 124" role="img" aria-label="Head-on: proton from the left and electron from the right along the z axis.">
+  <line x1="12" y1="62" x2="208" y2="62" class="d-dot"/>
+  <line x1="20" y1="62" x2="104" y2="62" class="d-p" stroke-width="2.5" marker-end="url(#mk-p)"/>
+  <line x1="200" y1="62" x2="116" y2="62" class="d-e" stroke-width="2.5" marker-end="url(#mk-e)"/>
+  <text x="20" y="50" class="t-p d-b" font-size="13">proton</text><text x="200" y="50" text-anchor="end" class="t-e d-b" font-size="13">electron</text>
+  <text x="208" y="78" text-anchor="end" class="d-small">z</text>
+</svg><p class="cap">1. Head-on, as the generator wrote it</p></div>
+<div><svg viewBox="0 0 220 124" role="img" aria-label="After the rotation both beams lie along a tilted axis, still back to back.">
+  <line x1="12" y1="62" x2="208" y2="62" class="d-dot"/>
+  <line x1="24" y1="44" x2="104.1" y2="60.9" class="d-p" stroke-width="2.5" marker-end="url(#mk-p)"/>
+  <line x1="196" y1="80" x2="115.9" y2="63.1" class="d-e" stroke-width="2.5" marker-end="url(#mk-e)"/>
+  <text x="24" y="34" class="t-p d-b" font-size="13">proton</text><text x="196" y="100" text-anchor="end" class="t-e d-b" font-size="13">electron</text>
+  <text x="150" y="44" class="d-small">axis d</text><line x1="146" y1="48" x2="128" y2="62" class="d-thin"/>
+</svg><p class="cap">2. Rotated onto the axis \(\hat d\); still back to back</p></div>
+<div><svg viewBox="0 0 220 124" role="img" aria-label="After the boost the electron lies on the z axis again and the proton is tilted by the full crossing angle.">
+  <line x1="12" y1="62" x2="208" y2="62" class="d-dot"/>
+  <line x1="30" y1="28" x2="104.5" y2="59.6" class="d-p" stroke-width="2.5" marker-end="url(#mk-p)"/>
+  <line x1="200" y1="62" x2="116" y2="62" class="d-e" stroke-width="2.5" marker-end="url(#mk-e)"/>
+  <text x="44" y="24" class="t-p d-b" font-size="13">proton</text><text x="200" y="50" text-anchor="end" class="t-e d-b" font-size="13">electron</text>
+  <line x1="150" y1="78" x2="150" y2="112" class="d-fix" stroke-width="2" marker-end="url(#mk-fix)"/>
+  <text x="158" y="100" class="t-fix" font-size="12">boost</text>
+</svg><p class="cap">3. Boosted across the axis: both beams lean the same way</p></div>
+</div>
+<figcaption>x points up, so the proton beam, which goes toward −x, descends to the right. The boost pushes both beams
+down: the electron returns to the z axis, the proton ends at the full crossing angle.</figcaption>
+</figure>
+
+<h3>Strength of the boost</h3>
+<p>Take a beam particle with momentum p along the axis \(\hat d\), energy E and speed \(v = p/E\). A boost with
+speed \(\beta\) across the axis leaves p along the axis as it is and adds the sideways momentum
+\(\gamma\beta E\), where \(\gamma = 1/\sqrt{1-\beta^2}\). The beam leans by the angle \(\alpha\) with</p>
+\[ \tan\alpha = \frac{\gamma\beta E}{p} = \frac{g}{v}, \qquad g = \gamma\beta . \]
+<p>The proton leans by \(\alpha_p\) and the electron by \(\alpha_e\), a little less because it is faster. Together
+they must open the angle \(\Theta\) between \(\hat u_p\) and \(-\hat u_e\), which the code takes from the two
+directions (lines 172-173): \(\sin\Theta = |\hat u_p \times \hat u_e|\), \(\cos\Theta = -\hat u_p\cdot\hat u_e\).
+The condition \(\alpha_p + \alpha_e = \Theta\) and the addition rule for tangents give an equation for g. The letters a and k are the names in the code:</p>
+\[ \tan\Theta = \frac{g\,a}{1 - k\,g^2}, \quad a = \frac1{v_p}+\frac1{v_e}, \quad k = \frac1{v_p v_e}
+\qquad\Longrightarrow\qquad g = \frac{2\sin\Theta}{a\cos\Theta + \sqrt{a^2\cos^2\Theta + 4k\sin^2\Theta}}. \]
+<p>That is line 181. Lines 182-183 are the two lean angles, \(\alpha = \arctan(g/v)\). For the nominal directions
+\(\Theta\) = 25.000 mrad, g = 0.0125005, \(\alpha_p\) = 12.5004 mrad and \(\alpha_e\) = 12.4998 mrad.</p>
+
+<h3>Directions of the axis and the boost</h3>
+<figure class="narrow">
+<svg viewBox="0 0 360 236" role="img" aria-label="The proton direction makes the angle alpha p with the axis d, the electron direction makes alpha e with minus d, both on the side of the boost direction b, which is perpendicular to d.">
+  <g font-size="13">
+  <line x1="24" y1="150" x2="344" y2="150" class="d-dot"/>
+  <line x1="180" y1="150" x2="330" y2="150" class="d-thin" marker-end="url(#mk-mu)"/>
+  <text x="26" y="170" class="d-text">d, the head-on axis</text>
+  <line x1="180" y1="150" x2="180" y2="38" class="d-fix" stroke-width="2" marker-end="url(#mk-fix)"/>
+  <text x="188" y="44" class="t-fix d-b">b, the boost direction</text>
+  <line x1="180" y1="150" x2="311.6" y2="102.1" class="d-p" stroke-width="2.5" marker-end="url(#mk-p)"/>
+  <text x="318" y="96" text-anchor="end" class="t-p d-b">uₚ</text>
+  <line x1="180" y1="150" x2="48.4" y2="102.1" class="d-e" stroke-width="2.5" marker-end="url(#mk-e)"/>
+  <text x="42" y="96" class="t-e d-b">uₑ</text>
+  <line x1="180" y1="150" x2="311.6" y2="197.9" class="d-e" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#mk-e)"/>
+  <text x="318" y="216" text-anchor="end" class="t-e">−uₑ</text>
+  <path d="M250,150 A70,70 0 0 0 245.8,126.1" class="d-thin"/><text x="256" y="141" class="d-small">αₚ</text>
+  <path d="M110,150 A70,70 0 0 1 114.2,126.1" class="d-thin"/><text x="88" y="141" class="d-small">αₑ</text>
+  <path d="M292.8,108.9 A120,120 0 0 1 292.8,191.1" class="d-thin"/><text x="306" y="134" class="d-small">Θ</text>
+  </g>
+</svg>
+<figcaption>After the transformation the proton direction \(\hat u_p\) stands at the angle \(\alpha_p\) from the axis
+\(\hat d\), the electron direction \(\hat u_e\) at \(\alpha_e\) from \(-\hat d\), both on the side of the boost
+direction \(\hat b\).</figcaption>
+</figure>
+<p>The picture reads as two equations, \(\hat u_p = \cos\alpha_p\,\hat d + \sin\alpha_p\,\hat b\) and
+\(\hat u_e = -\cos\alpha_e\,\hat d + \sin\alpha_e\,\hat b\). Solving them for the two unknown arrows gives lines
+185-187:</p>
+\[ \hat d = \frac{\sin\alpha_e\,\hat u_p - \sin\alpha_p\,\hat u_e}{\sin(\alpha_p+\alpha_e)}, \qquad
+   \hat b = \frac{\cos\alpha_e\,\hat u_p + \cos\alpha_p\,\hat u_e}{\sin(\alpha_p+\alpha_e)}, \qquad
+   \vec\beta = \frac{g}{\sqrt{1+g^2}}\,\hat b, \qquad \gamma = \sqrt{1+g^2}. \]
+<p>Lines 191-200 build the rotation \(R\): the smallest turn that takes the +z axis onto \(\hat d\). Its axis is
+\(\hat z \times \hat d\) and its angle is the angle between \(\hat z\) and \(\hat d\). The two <code>else</code>
+branches cover an axis that already is +z (no rotation) or −z (half a turn).</p>
+<div class="vals"><div class="head"><span>Event <b data-v="n"></b></span><button type="button" class="ev" data-step="1">next event</button></div>
+<dl><div><dt>opening angle \(\Theta\)</dt><dd data-v="theta"></dd></div><div><dt>g = \(\gamma\beta\)</dt><dd data-v="g"></dd></div>
+<div><dt>\(\alpha_p\)</dt><dd data-v="alphaP"></dd></div><div><dt>\(\alpha_e\)</dt><dd data-v="alphaE"></dd></div>
+<div><dt>boost \(\beta_x\)</dt><dd data-v="bx"></dd></div><div><dt>boost \(\beta_y\)</dt><dd data-v="by"></dd></div>
+<div><dt>boost \(\beta_z\)</dt><dd data-v="bz"></dd></div><div><dt>\(\gamma - 1\)</dt><dd data-v="gm1"></dd></div>
+<div><dt>rotation angle</dt><dd data-v="rot"></dd></div><div><dt>boost speed</dt><dd data-v="kms"></dd></div></dl></div>
+</section>
+
+<section class="step" id="s8">
+<h2>Step 8. Transforming and moving the event</h2>
+<p class="where">Back in the event loop, <code>Converter.cc</code></p>
+<pre class="src" data-file="cpp/abconv/Converter.cc" data-lines="101-117,126-127"><code><span class="ln">101</span>evt.shift_position_to(FourVector(0, 0, 0, 0));
+<span class="ln">102</span>
+<span class="ln">103</span>// The afterburner&#x27;s transform, rotation first and then boost, applied to every momentum and to every
+<span class="ln">104</span>// vertex four-position: a displaced vertex stays on its parent&#x27;s momentum.
+<span class="ln">105</span>const CLHEP::HepLorentzRotation transform = ab_result.boost * ab_result.rotation;
+<span class="ln">106</span>for (const auto&amp; p: evt.particles())
+<span class="ln">107</span>{
+<span class="ln">108</span>    const FourVector mom = p-&gt;momentum();
+<span class="ln">109</span>    const CLHEP::HepLorentzVector q = transform * CLHEP::HepLorentzVector(mom.x(), mom.y(), mom.z(), mom.e());
+<span class="ln">110</span>    p-&gt;set_momentum(FourVector(q.x(), q.y(), q.z(), q.t()));
+<span class="ln">111</span>}
+<span class="ln">112</span>for (const auto&amp; v: evt.vertices())
+<span class="ln">113</span>{
+<span class="ln">114</span>    if (!v-&gt;has_set_position()) continue;
+<span class="ln">115</span>    const FourVector pos = v-&gt;position();
+<span class="ln">116</span>    const CLHEP::HepLorentzVector x = transform * CLHEP::HepLorentzVector(pos.x(), pos.y(), pos.z(), pos.t());
+<span class="ln">117</span>    v-&gt;set_position(FourVector(x.x(), x.y(), x.z(), x.t()));
+<span class="ln"></span><span class="gap">...</span>
+<span class="ln">126</span>auto vtx = ab_result.vertex;
+<span class="ln">127</span>evt.shift_position_to(FourVector(vtx.x(), vtx.y(), vtx.z(), vtx.t()));</code></pre>
+<p class="srclink"><code>Converter.cc</code> lines <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/abconv/Converter.cc#L101-L117">101-117</a>, <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/abconv/Converter.cc#L126-L127">126-127</a></p>
+<p>Line 105 joins the rotation and the boost into one transformation, \(\Lambda = B(\vec\beta)\,R\): the rotation acts
+first. The first loop applies it to the energy and momentum of every particle. The second loop applies it to the
+position and time of every vertex. Energy with momentum, and time with position, are <b>four-vectors</b>: sets of
+four numbers that a boost mixes by the same rule. For any four-vector \((\vec q, q_0)\), the rotation turns
+\(\vec q\) and the boost then gives</p>
+\[ q_0' = \gamma\,(q_0 + \vec\beta\cdot\vec q), \qquad
+   \vec q^{\,\prime} = \vec q + \Big[\frac{\gamma-1}{\beta^2}\,(\vec\beta\cdot\vec q) + \gamma\,q_0\Big]\vec\beta . \]
+<p>Line 101 first makes sure the event sits at the origin, and line 127 finally shifts every vertex by the collision
+point of steps 2 to 4. For a particle with four-momentum \(P\) and a vertex at the four-position \(X\) (three coordinates and a time):</p>
+\[ P' = \Lambda\,P, \qquad X' = \Lambda\,X + X_\text{IP}, \qquad X_\text{IP} = (x,\ y,\ z,\ t)\ \text{of step 4}. \]
+<p>The table shows this for the two beams and for one made-up particle: a Λ hyperon of 60 GeV that the generator
+let decay after 4 m of flight.</p>
+<div class="table-wrap"><table id="tb-mom">
+<thead><tr><th>particle</th><th>stage</th><th class="num">p<sub>x</sub> (GeV)</th><th class="num">p<sub>y</sub> (GeV)</th><th class="num">p<sub>z</sub> (GeV)</th><th class="num">E (GeV)</th></tr></thead>
+<tbody></tbody></table></div>
+<div class="table-wrap"><table id="tb-pos">
+<thead><tr><th>Λ decay vertex</th><th class="num">x (mm)</th><th class="num">y (mm)</th><th class="num">z (mm)</th><th class="num">time (mm)</th></tr></thead>
+<tbody></tbody></table></div>
+<div class="vals"><div class="head"><span>Checks on event <b data-v="n"></b></span><button type="button" class="ev" data-step="1">next event</button></div>
+<dl><div><dt>proton beam off its direction \(\hat u_p\)</dt><dd data-v="ckP"></dd></div><div><dt>electron beam off \(\hat u_e\)</dt><dd data-v="ckE"></dd></div>
+<div><dt>proton energy, after / before</dt><dd data-v="ckGp"></dd></div><div><dt>electron energy, after / before</dt><dd data-v="ckGe"></dd></div>
+<div><dt>collision energy √s, after / before</dt><dd data-v="ckS"></dd></div><div><dt>Λ decay point off the Λ's path</dt><dd data-v="ckL"></dd></div></dl></div>
+<p>Three things to notice. Both beams land on the directions of step 6. Both beam energies grow by the same factor
+\(\gamma\), 0.0078 %, because the boost is perpendicular to both; the collision energy does not change at all. And
+the Λ's decay point stays on the Λ's path, because the position was transformed together with the momentum.</p>
+<p>What abconv does not change is how much energy the collision has. Real beams also vary in energy by about 0.1 %,
+and a rotation and a boost cannot add that. It has to come from the generator.</p>
+</section>
+
+<h2 id="many">Many events</h2>
+<p>Repeating the eight steps gives the distributions that a simulation campaign sees. The third column is computed
+on this page from 200 000 events with the seed above; the events shown in the steps are the first 20 000 of them. The number after each ± is the statistical error.</p>
+<div class="table-wrap"><table id="tb-many">
+<thead><tr><th>quantity</th><th>from the formulas</th><th class="num">this page, 200 000 events</th></tr></thead>
+<tbody><tr><td colspan="4">computing 200 000 events ...</td></tr></tbody></table></div>
+
+<h2 id="skipped">Lines left out</h2>
+<p>The steps above show every line that computes a number used later. The remaining lines of the two files' functions are:</p>
+<ul>
+<li><code>Afterburner.cc</code> 139-145: two short versions of <code>process_event</code> that call the main one with a
+  collision at the origin and both speeds equal to 1. Lines 213-226 start the result, call the function of steps 2
+  to 4 and keep the two places in the bunches for step 6. Lines 103-106 store those places and return. Line 53
+  copies the crossing angle into a shorter name.</li>
+<li><code>Afterburner.cc</code> 25-32, <code>move_vertex</code>, and the branch at lines 227-234: a simpler way to place the
+  collision point, four independent draws for x, y, z and time. It runs only when the bunch simulation is switched
+  off (<code>use_beam_bunch_sim = false</code>); every EIC preset has it on.</li>
+<li>Lines 62-70 and 147-161: comments. The second one states the algebra of step 7.</li>
+<li>Lines 209-211, 245-251, 277-281 and 302-309: printing when abconv runs with the verbose option.</li>
+<li>Lines 253-265 and 283-297: checks. The directions must have length 1, the nominal beams must be roughly back to
+  back, and the two smeared directions must not coincide.</li>
+<li>Lines 109-114, <code>spherical_to_cartesian</code>: not called by these steps. Lines 316-347: prints the settings.</li>
+<li><code>Converter.cc</code> 118-125 and 128-131: printing the event before and after.</li>
+</ul>
+
+<h2 id="released">The released version</h2>
+<p>Every sample made so far used abconv v0.2.1 or older. The table compares it with the code on this page, step by
+step. The differences are the problems A to E of <a href="../beam-effects/">Beam
+Effects Fixes</a>.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>step</th><th>v0.2.1</th><th>effect</th></tr></thead>
+<tbody>
+<tr><td>random numbers</td><td>The generator always starts from seed 1 (<code>_smear(1)</code>).</td>
+  <td>Every file repeats the same eight draws for event 1, event 2 and so on.</td></tr>
+<tr><td>1</td><td>Missing. Both beams are treated as moving at the speed of light.</td>
+  <td>The proton beam ends up to 3.3 µrad off its direction (at 41 GeV).</td></tr>
+<tr><td>2 to 4</td><td>The same lines, plus one unused variable. But the presets hold +25 mrad, and the collision point is
+  built with that angle.</td>
+  <td>x = +12.5 µm/mm × z<sub>e</sub>: the sideways shift goes the wrong way.</td></tr>
+<tr><td>5</td><td>The nominal proton direction is made by turning the +z axis by the two preset angles
+  (<code>rotateY</code>, then <code>rotateX</code>), with +25 mrad. The crab-slope lines are the same.</td>
+  <td>The direction points to the other side; the opposite-way boost of step 8 brings the beams out on the correct
+  side.</td></tr>
+<tr><td>6</td><td>The same lines.</td><td>None.</td></tr>
+<tr><td>7</td><td>The boost is \((\hat u_p + \hat u_e)/2\), and the rotation is taken from \(\hat u_p - \hat u_e\).</td>
+  <td>Right only for beams at the speed of light and only in the right order (next row).</td></tr>
+<tr><td>8</td><td>The boost is applied first, through the HepMC3 function <code>GenEvent::boost</code>, which boosts the
+  opposite way; then the momenta are rotated. Vertices are only shifted by the collision point.</td>
+  <td>The proton gains 3 times the intended energy change and the electron loses energy. Decay points written by the
+  generator no longer lie on their parent's path.</td></tr>
+</tbody></table></div>
+<p>The step-by-step drawings of that version are on the page
+<a href="../crossing-frame/">abconv crossing frame</a>.</p>
+
+<h2 id="pythia">The same steps in Pythia8</h2>
+<p>Pythia8 can add the beam effects itself with the plug-in <code>eicBeamShape</code>
+(<a href="https://github.com/eic/eicSimuBeamEffects/blob/79582e51a6448b4f035d55ed0eee1d2eba1c2db2/Pythia8/eicBeamShape.cxx">eic/eicSimuBeamEffects,
+<code>Pythia8/eicBeamShape.cxx</code></a>, function <code>pick()</code>). It does the work before the collision is
+generated, so it needs no rotation and no boost.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>step here</th><th>in eicBeamShape</th></tr></thead>
+<tbody>
+<tr><td>2 to 4, the collision point</td><td>The same lines. abconv's function follows this one line for line: the same two
+  draws for the places in the bunches, the same formulas for the time, z and x, the same turn by half the crossing
+  angle.</td></tr>
+<tr><td>no counterpart in abconv</td><td>Beam energy: one draw per beam changes its momentum along the beam by about
+  0.1 %.</td></tr>
+<tr><td>5, nominal directions</td><td>The proton's momentum gets the components \(E\sin\theta_c\) in x and
+  \(E\cos\theta_c\) in z. The electron stays on −z.</td></tr>
+<tr><td>6, divergence and crab angle</td><td>The same four angle draws and the same crab slope \(\kappa\). They are turned
+  into sideways momentum kicks, \(E\sin\varphi\), and added to the beam momenta.</td></tr>
+<tr><td>7 and 8</td><td>Not needed. Pythia8 receives the two beam momenta and the collision point, and generates the
+  collision with them.</td></tr>
+</tbody></table></div>
+
+<h2 id="words">Words and symbols</h2>
+<dl class="vars">
+<dt>head-on event</dt><dd>A generator's event: beams exactly along +z and −z, collision at the origin at time 0.</dd>
+<dt>IP, collision point</dt><dd>Where and when the proton and the electron of one event collide. IP6 is the place on
+  the ring where ePIC stands.</dd>
+<dt>bunch</dt><dd>A packet of beam particles. \(z_p\), \(z_e\): how far the colliding proton and electron sit from the
+  centres of their bunches.</dd>
+<dt>rms, \(\sigma\)</dt><dd>Root mean square: the typical size of a spread. \(\operatorname{Gauss}(\sigma)\) is one Gaussian random
+  number with that rms.</dd>
+<dt>mrad, µrad</dt><dd>Thousandths and millionths of a radian. 25 mrad is 1.43°.</dd>
+<dt>\(\theta_c\)</dt><dd>The crossing angle: the angle between the two beam lines, −25 mrad for the proton beam at
+  IP6.</dd>
+<dt>accelerator frame</dt><dd>Coordinates whose z axis lies halfway between the two beams.</dd>
+<dt>detector frame</dt><dd>The coordinates of ePIC: z along the electron beam and opposite to its motion, x
+  horizontal, y up.</dd>
+<dt>\(\beta^*\), \(\varepsilon\), \(\beta_\text{crab}\)</dt><dd>Beta function at the IP, emittance, beta function at
+  the crab cavity (table in The inputs). This \(\beta^*\) has nothing to do with the boost speed \(\beta\).</dd>
+<dt>crab cavity, crab slope \(\kappa\)</dt><dd>The device that turns the bunches, and the extra angle per millimetre from
+  the bunch centre that it leaves on each particle.</dd>
+<dt>divergence</dt><dd>The random angle between one beam particle and the beam's direction.</dd>
+<dt>\(\hat u_p\), \(\hat u_e\)</dt><dd>Unit vectors along the proton and electron beam of one event. With a
+  superscript 0: the nominal directions.</dd>
+<dt>Lorentz boost, \(\vec\beta\), \(\gamma\), g</dt><dd>The change to a frame moving with velocity \(\vec\beta\)
+  (in units of the speed of light); \(\gamma = 1/\sqrt{1-\beta^2}\); \(g = \gamma\beta\).</dd>
+<dt>\(\Theta\), \(\alpha_p\), \(\alpha_e\)</dt><dd>The angle the two beams must open, and the part of it each beam
+  leans.</dd>
+<dt>\(\hat d\), \(\hat b\)</dt><dd>The direction of the head-on axis after the rotation, and the direction of the
+  boost, perpendicular to it.</dd>
+<dt>four-vector</dt><dd>Energy with momentum, or time with position.</dd>
+<dt>vertex</dt><dd>A point in space and time where particles are produced or decay.</dd>
+<dt>√s</dt><dd>The collision energy, the same in every frame.</dd>
+</dl>
+
+<h2>Sources</h2>
+<ul>
+<li>Code: <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/afterburner/Afterburner.cc">Afterburner.cc</a>,
+  <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/abconv/Converter.cc">Converter.cc</a> and
+  <a href="https://github.com/eic/afterburner/blob/be8b50db42c53b8f9967bccc06f0ce379ea02c57/cpp/afterburner/EicConfigurator.cc">EicConfigurator.cc</a>
+  at commit be8b50d, the head of <a href="https://github.com/eic/afterburner/pull/42">pull request #42</a> on 2026-11-23.
+  v0.2.1 read from its tag. eicBeamShape read at commit 79582e5 (2026-07-26).</li>
+<li>EIC beam-effects note: Adam et al., 2021, <a href="https://github.com/eic/documents/blob/d06b5597a0a89dcad215bab50fe3eefa17a097a5/reports/general/Note-Simulations-BeamEffects.pdf">eic/documents
+  reports/general/Note-Simulations-BeamEffects.pdf</a>: section 3.1 and figure 3 (the collision point), equation 11 (the
+  crab angle), section 3.2.1 and figure 12 (the boost and rotation).</li>
+<li>This page's simulation: <code>docs/public/beam-sim.js</code> in this repository. Per event the beams land on their
+  directions to 10<sup>−15</sup>.</li>
+</ul>
+</main>
+<script src="../beam-sim.js"></script>
+<script>
+(function () {
+  "use strict";
+  const S = window.BeamSim, cfg = S.PRESET, V = S.vec, N = 20000, NPTS = 1200, NMANY = 200000;
+  const NS = "http://www.w3.org/2000/svg";
+  let seed = 2026, idx = 0, events = [], many = null, lastV = {};
+  const half = cfg.crossHor / 2;
+
+  function el(tag, attrs, text) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  const minus = (s) => s.replace(/^-/, "\u2212");
+  const fx = (x, d) => minus((Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : x).toFixed(d));
+  const sg = (x, d) => (x >= 0 ? "+" : "") + fx(x, d);
+
+  function ticks(lo, hi, target) {
+    const span = hi - lo, raw = span / target, p = Math.pow(10, Math.floor(Math.log10(raw)));
+    const step = [1, 2, 2.5, 5, 10].map((m) => m * p).find((s) => span / s <= target + 1);
+    const out = [];
+    for (let t = Math.ceil(lo / step - 1e-9) * step; t <= hi + 1e-9; t += step) out.push(Math.abs(t) < step * 1e-9 ? 0 : t);
+    return out;
+  }
+  // an empty chart frame drawn at the pixel size of its host, so text keeps its size on a phone
+  function frame(host, o) {
+    const W = Math.max(260, Math.floor(host.clientWidth || 600)), H = o.height || 230;
+    const m = { l: 46, r: 14, t: 22, b: 36 };
+    const sx = (x) => m.l + (x - o.xr[0]) / (o.xr[1] - o.xr[0]) * (W - m.l - m.r);
+    const sy = (y) => H - m.b - (y - o.yr[0]) / (o.yr[1] - o.yr[0]) * (H - m.t - m.b);
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img", "aria-label": o.aria });
+    const nx = W < 420 ? 4 : 6;
+    for (const t of ticks(o.xr[0], o.xr[1], nx)) {
+      svg.appendChild(el("line", { x1: sx(t), y1: m.t, x2: sx(t), y2: H - m.b, class: t === 0 ? "c-zero" : "c-grid" }));
+      svg.appendChild(el("text", { x: sx(t), y: H - m.b + 14, "text-anchor": "middle", class: "c-tick" }, minus(String(+t.toFixed(6)))));
+    }
+    for (const t of ticks(o.yr[0], o.yr[1], 5)) {
+      svg.appendChild(el("line", { x1: m.l, y1: sy(t), x2: W - m.r, y2: sy(t), class: t === 0 ? "c-zero" : "c-grid" }));
+      svg.appendChild(el("text", { x: m.l - 6, y: sy(t) + 4, "text-anchor": "end", class: "c-tick" }, minus(String(+t.toFixed(6)))));
+    }
+    svg.appendChild(el("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "none", class: "c-axis" }));
+    svg.appendChild(el("text", { x: m.l, y: 13, class: "c-label" }, o.ylabel));
+    svg.appendChild(el("text", { x: W - m.r, y: H - 5, "text-anchor": "end", class: "c-label" }, o.xlabel));
+    host.replaceChildren(svg);
+    const inside = (x, y) => x >= o.xr[0] && x <= o.xr[1] && y >= o.yr[0] && y <= o.yr[1];
+    return {
+      svg, sx, sy, inside,
+      dots(pts, cls) { for (const [x, y] of pts) if (inside(x, y)) svg.appendChild(el("circle", { cx: sx(x).toFixed(1), cy: sy(y).toFixed(1), r: 1.9, class: cls })); },
+      line(x1, y1, x2, y2, cls) { svg.appendChild(el("line", { x1: sx(x1), y1: sy(y1), x2: sx(x2), y2: sy(y2), class: cls })); },
+      mark(x, y) { svg.appendChild(el("circle", { cx: sx(Math.max(o.xr[0], Math.min(o.xr[1], x))), cy: sy(Math.max(o.yr[0], Math.min(o.yr[1], y))), r: 5.5, class: "cur" })); }
+    };
+  }
+  const $ = (id) => document.getElementById(id);
+  const angX = (u) => Math.atan2(u[0], Math.abs(u[2])), angY = (u) => Math.atan2(u[1], Math.abs(u[2]));
+
+  function drawBunch(e) {
+    const f = frame($("pl-bunch"), { xr: [-230, 230], yr: [0, 0.062], height: 200, xlabel: "distance from the bunch centre (mm)", ylabel: "share of the bunch per mm",
+      aria: "Two bell curves centred at zero: a wide low one for the proton bunch and a narrow tall one for the electron bunch, with this event's two particles marked." });
+    const gaus = (z, s) => Math.exp(-z * z / (2 * s * s)) / (s * Math.sqrt(2 * Math.PI));
+    for (const [s, cls] of [[cfg.ion.bunchLength, "ar-p"], [cfg.electron.bunchLength, "ar-e"]]) {
+      let d = `M${f.sx(-230)},${f.sy(0)}`;
+      for (let z = -230; z <= 230; z += 1) d += ` L${f.sx(z).toFixed(1)},${f.sy(gaus(z, s)).toFixed(1)}`;
+      f.svg.appendChild(el("path", { d: d + ` L${f.sx(230)},${f.sy(0)} Z`, class: cls }));
+    }
+    f.line(e.ionZ, 0, e.ionZ, gaus(e.ionZ, 70), "ln-p"); f.mark(e.ionZ, gaus(e.ionZ, 70));
+    f.line(e.electronZ, 0, e.electronZ, gaus(e.electronZ, 7), "ln-e"); f.mark(e.electronZ, gaus(e.electronZ, 7));
+  }
+  function drawWorld(e) {
+    const f = frame($("pl-world"), { xr: [-230, 230], yr: [-150, 150], height: 280, xlabel: "position along the axis (mm)", ylabel: "time ct (mm; 100 mm = 334 ps), later is up",
+      aria: "Position against time. A wide strip for the long proton bunch rises to the right and a narrow strip for the short electron bunch rises to the left; the paths of this event's proton and electron cross at its collision; the collisions of other events lie where the two strips overlap, along the electron strip." });
+    const cc = Math.cos(half), T = 150;
+    for (const [dir, w, cls] of [[1, cfg.ion.bunchLength, "band-p"], [-1, cfg.electron.bunchLength, "band-e"]]) {     // a bunch out to one rms: |z - dir cc t| < w
+      const pts = [[-dir * cc * T - w, -T], [-dir * cc * T + w, -T], [dir * cc * T + w, T], [dir * cc * T - w, T]];
+      f.svg.appendChild(el("polygon", { points: pts.map(([z, tt]) => f.sx(z).toFixed(1) + "," + f.sy(tt).toFixed(1)).join(" "), class: cls }));
+    }
+    f.dots(events.slice(0, NPTS).map((x) => [x.zInt, x.tInt]), "pt-n");
+    const clip = (z0, dir, cls) => {      // the path z = z0 + dir*cc*t, cut to the frame
+      let t1 = -T, t2 = T;
+      const zAt = (t) => z0 + dir * cc * t, lim = (z) => (z - z0) / (dir * cc);
+      if (zAt(t1) < -230) t1 = lim(-230); if (zAt(t1) > 230) t1 = lim(230);
+      if (zAt(t2) < -230) t2 = lim(-230); if (zAt(t2) > 230) t2 = lim(230);
+      f.line(zAt(t1), t1, zAt(t2), t2, cls);
+    };
+    clip(e.ionZ, 1, "ln-p"); clip(e.electronZ, -1, "ln-e");
+    f.mark(e.zInt, e.tInt);
+  }
+  // The collision region seen from above in the accelerator frame at the time o.tau (mm), for step 4 and the player.
+  // o.xo: the sideways position of both bunches (mm); o.dx: how far the two particles are from it. The other options
+  // switch parts on. Returns how many times the sideways scale is stretched.
+  // half the sideways range of the picture (mm): 1.2 mm, more for the few events whose bunches are further out
+  const regionR = (e) => Math.max(1200, Math.ceil((Math.abs(e.xOffset) * 1e3 + 450) / 300) * 300) / 1e3;
+  function drawRegion(host, e, o) {
+    const R = regionR(e);
+    const f = frame(host, { xr: [-230, 230], yr: [-R * 1e3, R * 1e3], height: o.height || 250, xlabel: "position along the axis (mm)", ylabel: "sideways position (µm)", aria: o.aria });
+    const sy = (x) => f.sy(x * 1e3), put = (n) => f.svg.appendChild(n), id = host.id;
+    const cc = Math.cos(half), th = Math.tan(half), dx = o.dx || 0;
+    if (o.empty) { put(el("text", { x: (f.sx(-230) + f.sx(230)) / 2, y: sy(R / 2), "text-anchor": "middle", class: "c-label" }, o.empty)); return 0; }
+    const defs = put(el("defs", {}));
+    defs.appendChild(el("clipPath", { id: "clip-" + id })).appendChild(el("rect", { x: f.sx(-230), y: sy(R), width: f.sx(230) - f.sx(-230), height: sy(-R) - sy(R) }));
+    for (const [k, a] of [["p", 0.42], ["e", 0.6]]) {       // a Gaussian cloud out to three rms
+      const g = defs.appendChild(el("radialGradient", { id: "cloud-" + id + "-" + k }));
+      for (let i = 0; i <= 6; i++) g.appendChild(el("stop", { offset: (i / 6).toFixed(3), class: "gs-" + k, "stop-opacity": (i === 6 ? 0 : a * Math.exp(-4.5 * i * i / 36)).toFixed(3) }));
+    }
+    if (o.paths) {
+      const zl = Math.min(230, R / Math.abs(th));
+      for (const [dir, k] of [[1, "p"], [-1, "e"]]) {      // a centre is at z = dir t cos, x = t sin: from a to b
+        const a = [f.sx(-dir * zl), sy(-zl * th)], b = [f.sx(dir * zl), sy(zl * th)];
+        const L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L;
+        put(el("line", { x1: a[0], y1: a[1], x2: b[0] - 6 * ux, y2: b[1] - 6 * uy, class: "ln-" + k + " ln-dash" }));
+        put(el("path", { d: `M${b[0]},${b[1]} L${b[0] - 10 * ux - 4.5 * uy},${b[1] - 10 * uy + 4.5 * ux} L${b[0] - 10 * ux + 4.5 * uy},${b[1] - 10 * uy - 4.5 * ux} Z`, class: "hd-" + k }));
+      }
+      if (o.labels) {                                       // on the side the bunches come from
+        const y = th < 0 ? sy(R) + 14 : sy(-R) - 7;
+        put(el("text", { x: f.sx(-230) + 6, y, class: "c-label" }, "protons →"));
+        put(el("text", { x: f.sx(230) - 6, y, "text-anchor": "end", class: "c-label" }, "← electrons"));
+      }
+    }
+    if (o.guide) put(el("line", { x1: f.sx(-230), y1: sy(o.xo), x2: f.sx(230), y2: sy(o.xo), class: "ln-off" }));
+    if (o.zline) f.line(e.zInt, -R * 1e3, e.zInt, R * 1e3, "ln-fix ln-dash");
+    const layer = put(el("g", { "clip-path": `url(#clip-${id})` }));
+    const beams = [[cc * o.tau, cfg.ion.bunchLength, e.sigIonHor, e.ionZ, "p", -1], [-cc * o.tau, cfg.electron.bunchLength, e.sigEHor, e.electronZ, "e", 1]];
+    const Y = sy(o.xo), YP = sy(o.xo + dx);
+    for (const [cz, rz, rx, s, k] of beams) {
+      const px = Math.abs(f.sx(rz) - f.sx(0)), py = Math.max(2.5, Math.abs(sy(rx) - sy(0)));
+      layer.appendChild(el("ellipse", { cx: f.sx(cz), cy: Y, rx: 3 * px, ry: 3 * py, fill: `url(#cloud-${id}-${k})` }));
+      layer.appendChild(el("ellipse", { cx: f.sx(cz), cy: Y, rx: px, ry: py, class: "bo-" + k }));
+    }
+    for (const [cz, rz, rx, s, k, up] of beams) {
+      const x0 = f.sx(cz), x1 = f.sx(lim(cz + s, 230));
+      if (o.tether) {                                       // the proton's bows up, the electron's down
+        const h = Math.min(20, 5 + 0.22 * Math.abs(x1 - x0));
+        layer.appendChild(el("path", { d: `M${x0},${Y} Q${(x0 + x1) / 2},${(Y + YP) / 2 + up * 2 * h} ${x1},${YP}`, class: "tth-" + k }));
+      }
+      if (o.centres) layer.appendChild(el("path", { d: `M${x0 - 4.5},${Y} h9 M${x0},${Y - 4.5} v9`, class: "ctr-" + k }));
+    }
+    if (o.dots) for (const [cz, rz, rx, s, k] of beams) put(el("circle", { cx: f.sx(lim(cz + s, 230)), cy: YP, r: o.dots, class: "dot-" + k }));
+    if (o.mark) f.mark(o.mark[0], o.mark[1] * 1e3);
+    if (o.note) put(el("text", { x: f.sx(-230) + 6, y: sy(R) + 15, class: "c-label" }, o.note));
+    return Math.abs((sy(1) - sy(0)) / (f.sx(1) - f.sx(0)));
+  }
+  // step 4: the picture at the time accTau (mm); null is the time of this event's collision
+  let accTau = null, accRaf = 0, accUser = false, accPtr = false;      // accUser: the reader is moving the slider; accPtr: with a pointer
+  function drawAcc(e) {
+    const ps = S.MM_TO_PS, at = accTau === null, tau = at ? e.tInt : accTau, xo = Math.cos(half) * tau * Math.tan(half);
+    const stretch = drawRegion($("pl-acc"), e, { height: 320, tau, xo, dx: e.xSmear, paths: true, labels: true, guide: true, centres: true,
+      tether: tau <= e.tInt, dots: tau < e.tInt ? 4.5 : 0, mark: tau >= e.tInt ? [e.zInt, e.xAcc] : null,
+      aria: "The collision region seen from above at one moment: the long proton bunch and the short electron bunch lie along the axis at the same sideways position, their centres on two crossing paths; this event's proton and electron ride with their bunches and meet at the collision." });
+    $("acc-stretch").textContent = Math.round(stretch / 5) * 5;
+    const inp = $("acc-t"), t0 = Math.round(e.tInt * ps), span = Math.floor(regionR(e) / Math.abs(Math.sin(half)) * ps / 10) * 10, d = (tau - e.tInt) * ps;      // the paths end at the frame
+    inp.min = -span; inp.max = span;
+    if (at && !accUser) inp.value = t0;
+    const when = at ? "the moment of this event's collision" : fx(Math.abs(d), 0) + " ps " + (d < 0 ? "before" : "after") + " this event's collision";
+    const where = sg(xo * 1e3, at ? 1 : 0) + " µm";
+    $("acc-read").innerHTML = "Time <b>" + sg(tau * ps, at ? 1 : 0) + " ps</b>, " + when + ". Both bunches are at <b>" + where + "</b> sideways" + (at ? ", which is <i>x</i><sub>off</sub>" : "") + ".";
+    inp.setAttribute("aria-valuetext", sg(tau * ps, 0) + " ps, " + when + "; both bunches at " + where + " sideways");
+  }
+  function drawX(e) {
+    const pts = events.slice(0, NPTS);
+    const a = frame($("pl-xe"), { xr: [-25, 25], yr: [-480, 480], height: 250, xlabel: "electron's place z\u2091 (mm)", ylabel: "collision x (\u00b5m)",
+      aria: "Scatter of collision x against the electron's place in its bunch, falling along a line of slope minus 12.5 micrometres per millimetre." });
+    a.dots(pts.map((x) => [x.electronZ, x.vertex[0] * 1e3]), "pt-n");
+    a.line(-25, -25 * Math.sin(half) * 1e3, 25, 25 * Math.sin(half) * 1e3, "ln-fix");
+    a.mark(e.electronZ, e.vertex[0] * 1e3);
+    const b = frame($("pl-xz"), { xr: [-130, 130], yr: [-480, 480], height: 250, xlabel: "collision z (mm)", ylabel: "collision x (\u00b5m)",
+      aria: "Scatter of collision x against collision z, with almost no slope." });
+    b.dots(pts.map((x) => [x.vertex[2], x.vertex[0] * 1e3]), "pt-n");
+    b.mark(e.vertex[2], e.vertex[0] * 1e3);
+  }
+  function drawDir(e) {
+    const pts = events.slice(0, NPTS);
+    const dx = (x) => (angX(x.uIon) - cfg.crossHor) * 1e6, dy = (x) => angY(x.uIon) * 1e6;
+    const a = frame($("pl-crab"), { xr: [-230, 230], yr: [-800, 800], height: 250, xlabel: "proton's place z\u209a (mm)", ylabel: "horizontal angle + 25 mrad (\u00b5rad)",
+      aria: "Scatter of the proton's horizontal angle against its place in the bunch around a line of slope minus 0.704 microradians per millimetre." });
+    a.dots(pts.map((x) => [x.ionZ, dx(x)]), "pt-p");
+    a.line(-230, -230 * events[0].crabIon * 1e6, 230, 230 * events[0].crabIon * 1e6, "ln-fix");
+    a.mark(e.ionZ, dx(e));
+    const b = frame($("pl-cloud"), { xr: [-800, 800], yr: [-800, 800], height: 250, xlabel: "horizontal angle + 25 mrad (\u00b5rad)", ylabel: "vertical angle (\u00b5rad)",
+      aria: "Round cloud of proton directions centred at zero horizontally and plus 100 microradians vertically." });
+    b.dots(pts.map((x) => [dx(x), dy(x)]), "pt-p");
+    b.mark(dx(e), dy(e));
+  }
+
+  function fillTables(e) {
+    const lam = [0.8, 0.3, 60, Math.hypot(0.8, 0.3, 60, 1.115683)], dec = S.transformDecay(e, lam, 4000);
+    const rot = (v) => { const r = V.rotate(e.tr.rotAxis, e.tr.rotAngle, [v[0], v[1], v[2]]); return [r[0], r[1], r[2], v[3]]; };
+    const rows = [["proton beam", e.headOn.ion, e.rotated.ion, e.out.ion], ["electron beam", e.headOn.electron, e.rotated.electron, e.out.electron], ["\u039b", lam, rot(lam), dec.momOut]];
+    const tb = $("tb-mom").tBodies[0]; tb.replaceChildren();
+    for (const [name, a, b, c] of rows) [["head-on", a], ["after the rotation", b], ["after the boost", c]].forEach(([stage, v], i) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${i === 0 ? name : ""}</td><td>${stage}</td>` + v.map((x) => `<td class="num">${fx(x, 5)}</td>`).join("");
+      tb.appendChild(tr);
+    });
+    const tp = $("tb-pos").tBodies[0]; tp.replaceChildren();
+    const boosted = dec.posOut.map((x, i) => x - e.vertex[i]);
+    for (const [stage, v] of [["head-on", dec.posHeadOn], ["after rotation and boost", boosted], ["after the shift by the collision point", dec.posOut]]) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${stage}</td>` + v.map((x) => `<td class="num">${fx(x, 3)}</td>`).join("");
+      tp.appendChild(tr);
+    }
+    return dec;
+  }
+
+  function fillValues(e) {
+    const dec = fillTables(e), ps = S.MM_TO_PS;
+    const off = (p, u) => V.mag(V.sub(V.unit([p[0], p[1], p[2]]), u));
+    const m2 = (p) => p[3] * p[3] - p[0] * p[0] - p[1] * p[1] - p[2] * p[2];
+    const sum = (a, b) => a.map((x, i) => x + b[i]);
+    const v = {
+      n: String(idx + 1),
+      ionZ: sg(e.ionZ, 2) + " mm", electronZ: sg(e.electronZ, 2) + " mm",
+      ionRms: fx(Math.abs(e.ionZ) / cfg.ion.bunchLength, 1) + " rms", eRms: fx(Math.abs(e.electronZ) / cfg.electron.bunchLength, 1) + " rms",
+      tIntPs: sg(e.tInt * ps, 1) + " ps",
+      zDiff: sg(e.electronZ - e.ionZ, 2) + " mm", zSum: sg(e.electronZ + e.ionZ, 2) + " mm",
+      tInt: sg(e.tInt, 2) + " mm = " + sg(e.tInt * ps, 1) + " ps", zInt: sg(e.zInt, 2) + " mm",
+      xOffset: sg(e.xOffset * 1e3, 1) + " \u00b5m", xSmear: sg(e.xSmear * 1e3, 1) + " \u00b5m", ySmear: sg(e.ySmear * 1e3, 2) + " \u00b5m",
+      xAcc: sg(e.xAcc * 1e3, 1) + " \u00b5m",
+      vx: sg(e.vertex[0] * 1e3, 1) + " \u00b5m", vy: sg(e.vertex[1] * 1e3, 2) + " \u00b5m", vz: sg(e.vertex[2], 2) + " mm", vt: sg(e.vertex[3] * ps, 1) + " ps",
+      ionCrab: sg(e.ionZ * e.crabIon * 1e6, 1) + " \u00b5rad", ionHorRandom: sg((e.ionSmear.horizontal - e.ionZ * e.crabIon) * 1e6, 1) + " \u00b5rad",
+      ionVer: sg(e.ionSmear.vertical * 1e6, 1) + " \u00b5rad",
+      ionAx: fx(angX(e.uIon) * 1e3, 4) + " mrad", ionAy: sg(angY(e.uIon) * 1e6, 1) + " \u00b5rad",
+      eCrab: sg(e.electronZ * e.crabE * 1e6, 1) + " \u00b5rad", eHorRandom: sg((e.eSmear.horizontal - e.electronZ * e.crabE) * 1e6, 1) + " \u00b5rad",
+      eVer: sg(e.eSmear.vertical * 1e6, 1) + " \u00b5rad",
+      eAx: sg(angX(e.uE) * 1e6, 1) + " \u00b5rad", eAy: sg(angY(e.uE) * 1e6, 1) + " \u00b5rad",
+      theta: fx(e.tr.theta * 1e3, 4) + " mrad", g: fx(e.tr.g, 7),
+      alphaP: fx(e.tr.alphaIon * 1e3, 4) + " mrad", alphaE: fx(e.tr.alphaE * 1e3, 4) + " mrad",
+      bx: fx(e.tr.beta[0], 6), by: fx(e.tr.beta[1], 6), bz: fx(e.tr.beta[2], 6),
+      gm1: fx((e.tr.gamma - 1) * 1e5, 3) + " \u00d7 10\u207b\u2075", rot: fx(e.tr.rotAngle * 1e3, 4) + " mrad",
+      kms: fx(V.mag(e.tr.beta) * 299792.458, 0) + " km/s",
+      ckGp: fx(e.out.ion[3] / e.headOn.ion[3], 7), ckGe: fx(e.out.electron[3] / e.headOn.electron[3], 7),
+      ckS: fx(Math.sqrt(m2(sum(e.out.ion, e.out.electron)) / m2(sum(e.headOn.ion, e.headOn.electron))), 12),
+      ckL: fx(dec.angle * 1e6, 6) + " \u00b5rad",
+      pP: fx(e.headOn.ion[2], 7) + " GeV", vP: fx(e.vIon, 9), pE: fx(-e.headOn.electron[2], 10) + " GeV", vE: fx(e.vE, 11),
+      ionHor: sg(e.ionSmear.horizontal * 1e6, 1) + " \u00b5rad", eHor: sg(e.eSmear.horizontal * 1e6, 1) + " \u00b5rad",
+      eP8: fx(e.out.ion[3], 5) + " GeV", eE8: fx(e.out.electron[3], 5) + " GeV"
+    };
+    const small = (x) => x === 0 ? "0" : x.toExponential(1).replace(/e-(\d+)/, (m, d) => " \u00d7 10\u207b" + d.split("").map((c) => "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079"[+c]).join(""));
+    v.ckP = small(off(e.out.ion, e.uIon)) + " rad"; v.ckE = small(off(e.out.electron, e.uE)) + " rad";
+    lastV = v;
+    document.querySelectorAll("[data-v]").forEach((n) => { const k = n.getAttribute("data-v"); if (k in v) n.textContent = v[k]; });
+  }
+
+  const ABCONV = null;
+  function fillMany() {
+    // running sums over NMANY events from the same seed: [n, sum x, sum x^2] per quantity, and sums for three slopes
+    const rng = S.makeRng(seed), q = {}, sl = {};
+    const acc = (k, x) => { const a = q[k] || (q[k] = [0, 0, 0]); a[0]++; a[1] += x; a[2] += x * x; };
+    const acs = (k, x, y) => { const a = sl[k] || (sl[k] = [0, 0, 0, 0, 0, 0]); a[0]++; a[1] += x; a[2] += y; a[3] += x * x; a[4] += y * y; a[5] += x * y; };
+    let e0 = null;
+    for (let i = 0; i < NMANY; i++) {
+      const e = S.simulateEvent(cfg, rng); if (!e0) e0 = e;
+      acc("z", e.vertex[2]); acc("t", e.vertex[3] * S.MM_TO_PS); acc("x", e.vertex[0] * 1e3); acc("y", e.vertex[1] * 1e3);
+      acc("pax", angX(e.out.ion) * 1e3); acc("pay", angY(e.out.ion) * 1e6); acc("eax", angX(e.out.electron) * 1e6); acc("eay", angY(e.out.electron) * 1e6);
+      acc("gain", (e.out.ion[3] / e.headOn.ion[3] - 1) * 1e4);
+      acs("xs", e.vertex[2] + e.vertex[3], e.vertex[0] * 1e3); acs("crab", e.vertex[2] - e.vertex[3], angX(e.out.ion) * 1e6);
+    }
+    const mean = (k) => q[k][1] / q[k][0], rms = (k) => Math.sqrt(q[k][2] / q[k][0] - mean(k) * mean(k));
+    const pm = (val, err, d, unit) => fx(val, d) + " \u00b1 " + fx(err, d) + " " + unit;
+    const R = (k, d, unit, scale) => pm(rms(k) * (scale || 1), rms(k) * (scale || 1) / Math.sqrt(2 * q[k][0]), d, unit);
+    const M = (k, d, unit) => pm(mean(k), rms(k) / Math.sqrt(q[k][0]), d, unit);
+    const SL = (k, d, unit) => { const a = sl[k], n = a[0], vx = a[3] / n - (a[1] / n) ** 2, vy = a[4] / n - (a[2] / n) ** 2, cxy = a[5] / n - a[1] * a[2] / (n * n), b = cxy / vx;
+      return pm(b, Math.sqrt(Math.max(0, vy / vx - b * b) / (n - 2)), d, unit); };
+    const sp = cfg.ion.bunchLength, se = cfg.electron.bunchLength;
+    const rows = [
+      ["collision z, rms", "\\(\\tfrac12\\sqrt{\\sigma_p^2+\\sigma_e^2}\\) = " + fx(Math.hypot(sp, se) / 2, 2) + " mm", R("z", 2, "mm")],
+      ["collision time, rms", "the same, divided by \\(\\cos(\\theta_c/2)\\) and by c: " + fx(Math.hypot(sp, se) / 2 / Math.cos(half) * S.MM_TO_PS, 1) + " ps", R("t", 2, "ps")],
+      ["collision x, rms", "\\(\\sqrt{\\sigma_x^2 + (\\sigma_e\\sin\\tfrac{\\theta_c}{2})^2}\\) = " + fx(Math.hypot(e0.sigHor * Math.cos(half), se * Math.sin(half)) * 1e3, 1) + " \u00b5m", R("x", 2, "\u00b5m")],
+      ["collision y, rms", "\\(\\sigma_y\\) = " + fx(e0.sigVer * 1e3, 2) + " \u00b5m", R("y", 3, "\u00b5m")],
+      ["slope of x against z + t", "\\(\\sin(\\theta_c/2)\\) = " + fx(Math.sin(half) * 1e3, 2) + " \u00b5m/mm", SL("xs", 2, "\u00b5m/mm")],
+      ["proton horizontal angle, mean", "\\(\\theta_c\\) = \u221225.0000 mrad", M("pax", 4, "mrad")],
+      ["proton horizontal angle, rms", "\\(\\sqrt{\\sigma_h'^2 + (\\kappa_p\\sigma_p)^2}\\) = " + fx(Math.hypot(cfg.ion.divHor, e0.crabIon * sp) * 1e6, 1) + " \u00b5rad", R("pax", 2, "\u00b5rad", 1e3)],
+      ["proton vertical angle, rms", "\\(\\sigma_v'\\) = 220.0 \u00b5rad", R("pay", 2, "\u00b5rad")],
+      ["electron horizontal angle, rms", "\\(\\sqrt{\\sigma_h'^2 + (\\kappa_e\\sigma_e)^2}\\) = " + fx(Math.hypot(cfg.electron.divHor, e0.crabE * se) * 1e6, 1) + " \u00b5rad", R("eax", 2, "\u00b5rad")],
+      ["electron vertical angle, rms", "\\(\\sigma_v'\\) = 105.0 \u00b5rad", R("eay", 2, "\u00b5rad")],
+      ["proton crab slope", "\\(\\kappa_p\\) = " + fx(e0.crabIon * 1e6, 3) + " \u00b5rad/mm", SL("crab", 3, "\u00b5rad/mm")],
+      ["beam energy gain, both beams", "\\(\\gamma - 1 \\approx \\theta_c^2/8\\) = 0.781 \u00d7 10\u207b\u2074", fx(mean("gain"), 4) + " \u00d7 10\u207b\u2074"]
+    ];
+    const tb = $("tb-many").tBodies[0]; tb.replaceChildren();
+    rows.forEach((r, k) => { const tr = document.createElement("tr"); tr.innerHTML = `<td>${r[0]}</td><td>${r[1]}</td><td class="num">${r[2]}</td>` + (ABCONV ? `<td class="num">${ABCONV[k]}</td>` : ""); tb.appendChild(tr); });
+    if (window.renderMathInElement) typeset($("tb-many"));
+  }
+
+  // ---------- the stage player: one event taken through stage 0 and the eight steps
+  // [short name on the button, full name, how many random numbers the stage draws]
+  const STAGES = [
+    ["Head-on", "The head-on event", 0],
+    ["Speeds", "Beam speeds", 0],
+    ["Bunch places", "A place in each bunch", 2],
+    ["Time and z", "Time and z of the collision", 0],
+    ["Sideways", "The sideways position of the collision", 2],
+    ["Nominal directions", "The nominal beam directions and the crab slope", 0],
+    ["Directions", "The directions of the two beams in this event", 4],
+    ["Rotation and boost", "The rotation and the boost", 0],
+    ["Move the event", "Transforming and moving the event", 0]
+  ];
+  const LAST = STAGES.length - 1;
+  const DUR = [0, 0, 700, 1500, 2200, 500, 1800, 700, 2600];                       // length of each stage's animation, ms
+  const ACTIVE = ["event", "event", "where", "where", "where", "dir", "dir", "event", "event"];
+  // [what the draw decides, its key in the value list, the stage that draws it, its value in units of its rms]
+  const DRAWS = [
+    ["proton's place in its bunch", "ionZ", 2, (e) => e.ionZ / cfg.ion.bunchLength],
+    ["electron's place in its bunch", "electronZ", 2, (e) => e.electronZ / cfg.electron.bunchLength],
+    ["sideways spot in the overlap", "xSmear", 4, (e) => e.xSmear / e.sigHor],
+    ["height in the overlap", "ySmear", 4, (e) => e.ySmear / e.sigVer],
+    ["proton's horizontal angle", "ionHorRandom", 6, (e) => (e.ionSmear.horizontal - e.ionZ * e.crabIon) / cfg.ion.divHor],
+    ["proton's vertical angle", "ionVer", 6, (e) => e.ionSmear.vertical / cfg.ion.divVer],
+    ["electron's horizontal angle", "eHorRandom", 6, (e) => (e.eSmear.horizontal - e.electronZ * e.crabE) / cfg.electron.divHor],
+    ["electron's vertical angle", "eVer", 6, (e) => e.eSmear.vertical / cfg.electron.divVer]
+  ];
+  let stage = 0, raf = 0;
+  const motionOK = !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const ease = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+  const lim = (x, r) => Math.max(-r, Math.min(r, x));
+  const KBIG = 16;                                // the event picture draws every angle to the z axis this many times too large
+  // made-up produced particles for the event picture: massless, in the x-z plane, [angle to +z in degrees, side, drawn length]
+  const PRODUCED = [[150, -1, 70], [45, 1, 75], [10, 1, 110], [60, -1, 60]].map(([deg, side, len]) => {
+    const t = deg * Math.PI / 180; return { q: [side * Math.sin(t), 0, Math.cos(t), 1], len };
+  });
+
+  function drawEventPanel(e, st, p) {
+    const host = $("pv-event"), W = Math.max(260, Math.floor(host.clientWidth || 600)), H = W >= 600 ? 250 : 200, cx = W / 2, cy = H / 2 + 4;
+    // the beam arrows are as long as the panel allows with the tilted proton arrow staying below the beam labels
+    const L = Math.min(W / 2 - 24, (cy - 40) / 0.4), s = L / 160, moved = st === LAST && p >= 1;
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img",
+      "aria-label": st < LAST ? "The event as the generator wrote it: the proton beam from the left and the electron beam from the right meet head-on on the z axis, and four produced particles leave the collision." +
+        (st === 7 ? " Dashed lines show the two target directions, the axis d and the boost direction." : "")
+        : "The event after the rotation and the boost: the proton beam arrives tilted toward minus x, the electron beam lies along the z axis, and the produced particles are turned with them." });
+    const big = (u, zs) => V.unit([Math.tan(angX(u) * KBIG), Math.tan(angY(u) * KBIG), zs]);
+    const full = S.crossingTransform(big(e.uIon, 1), big(e.uE, -1), e.vIon, e.vE);
+    const a = st === LAST ? ease(p / 0.45) : 0, b = st === LAST ? ease((p - 0.5) / 0.45) : 0;
+    const tr = { rotAxis: full.rotAxis, rotAngle: full.rotAngle * a, beta: V.mul(full.beta, b) };
+    // direction on the screen of a three-vector: z to the right, x up
+    const scr = (u) => { const n = Math.hypot(u[0], u[2]); return [u[2] / n, -u[0] / n]; };
+    const dir = (q) => scr(S.applyTransform(tr, q));
+    const seg = (x1, y1, x2, y2, attrs) => svg.appendChild(el("line", Object.assign({ x1: x1.toFixed(1), y1: y1.toFixed(1), x2: x2.toFixed(1), y2: y2.toFixed(1) }, attrs)));
+    seg(8, cy, W - 8, cy, { class: "d-dot" });
+    svg.appendChild(el("text", { x: W - 8, y: cy + 15, "text-anchor": "end", class: "d-small" }, "z"));
+    svg.appendChild(el("text", { x: 8, y: H - 6, class: "d-small" }, "x points up"));
+    if (st >= 7) {                              // what stage 7 computed: the two target directions, the axis d and the boost direction
+      const o = st === 7 ? ease(p) : 1, g = el("g", { opacity: o.toFixed(2) }); svg.appendChild(g);
+      const d = scr(full.axis), bd = scr(full.boostDir);
+      g.appendChild(el("line", { x1: cx - 1.15 * L * d[0], y1: cy - 1.15 * L * d[1], x2: cx + 1.15 * L * d[0], y2: cy + 1.15 * L * d[1], class: "d-thin" }));
+      g.appendChild(el("text", { x: cx + 1.15 * L * d[0] + 4, y: cy + 1.15 * L * d[1] + 14, "text-anchor": "end", class: "d-small" }, "axis d"));
+      for (const [u, cls] of [[big(e.uIon, 1), "ln-p ln-dash"], [big(e.uE, -1), "ln-e ln-dash"]]) {
+        const t = scr(u), far = W >= 600 ? 1.3 : 1;      // a narrow panel has the beam labels where the longer line would end
+        g.appendChild(el("line", { x1: cx - far * L * t[0], y1: cy - far * L * t[1], x2: cx, y2: cy, class: cls }));
+      }
+      const bx = cx - 0.8 * L, by = cy + 16, bl = 34 * s + 8;
+      g.appendChild(el("line", { x1: bx, y1: by, x2: bx + bl * bd[0], y2: by + bl * bd[1], class: "d-fix", "stroke-width": 2, "marker-end": "url(#mk-fix)" }));
+      g.appendChild(el("text", { x: bx + 7, y: by + bl * 0.6, class: "t-fix", "font-size": 12 }, "boost"));
+    }
+    for (const { q, len } of PRODUCED) { const d = dir(q); seg(cx + 9 * d[0], cy + 9 * d[1], cx + len * s * d[0], cy + len * s * d[1], { class: "pv-out", "marker-end": "url(#mk-mu)" }); }
+    const wide = st === 1 ? 4 : 2.6;            // stage 1 reads the two beams
+    for (const [q, cls, mk] of [[e.headOn.ion, "d-p", "mk-p"], [e.headOn.electron, "d-e", "mk-e"]]) {
+      const d = dir(q); seg(cx - L * d[0], cy - L * d[1], cx - 8 * d[0], cy - 8 * d[1], { class: cls, "stroke-width": wide, "marker-end": `url(#${mk})` });
+    }
+    svg.appendChild(el("circle", { cx, cy, r: 4.5, class: "cur" }));
+    const gev = (x, out) => (moved ? fx(out, 4) : String(x)) + " GeV";
+    svg.appendChild(el("text", { x: 8, y: 14, class: "t-p d-b", "font-size": 13 }, "proton beam"));
+    svg.appendChild(el("text", { x: 8, y: 30, class: "t-p", "font-size": 13 }, gev(cfg.ion.energy, e.out.ion[3])));
+    svg.appendChild(el("text", { x: W - 8, y: 14, "text-anchor": "end", class: "t-e d-b", "font-size": 13 }, "electron beam"));
+    svg.appendChild(el("text", { x: W - 8, y: 30, "text-anchor": "end", class: "t-e", "font-size": 13 }, gev(cfg.electron.energy, e.out.electron[3])));
+    svg.appendChild(el("text", { x: W - 8, y: H - 6, "text-anchor": "end", class: "d-small" }, moved ? "collision at the point of stage 4" : "collision at (0, 0, 0), time 0"));
+    host.replaceChildren(svg);
+  }
+
+  function drawWhere(e, st, p) {
+    const host = $("pv-where");
+    if (st < 2) return drawRegion(host, e, { empty: "nothing computed yet", aria: "Empty plot: the collision point is not computed yet." });
+    const tau = st === 2 ? 0 : st === 3 ? e.tInt * ease(p) : e.tInt;                // the clock of the picture
+    const rise = st < 4 ? 0 : st === 4 ? ease(p / 0.4) : 1, spot = st < 4 ? 0 : st === 4 ? ease((p - 0.45) / 0.45) : 1;
+    const xo = e.xOffset * rise;
+    return drawRegion(host, e, { tau, xo, dx: e.xSmear * spot, centres: true, tether: true, paths: st >= 4, labels: st >= 4, guide: st >= 4,
+      zline: st > 3 || (st === 3 && p >= 1), dots: spot > 0 ? 0 : 5 * (st === 2 ? ease(p / 0.6) : 1), mark: spot > 0 ? [e.zInt, xo + e.xSmear * spot] : null,
+      note: st < 4 ? "time " + sg(tau * S.MM_TO_PS, 1) + " ps" : null,
+      aria: "The collision region seen from above: the long proton bunch and the short electron bunch, the two colliding particles, and from stage 4 the collision point." });
+  }
+  function drawDirs(e, st, p) {
+    const R = 700;
+    const f = frame($("pv-dir"), { xr: [-R, R], yr: [-R, R], height: 250, xlabel: "horizontal angle from nominal (\u00b5rad)", ylabel: "vertical angle from nominal (\u00b5rad)",
+      aria: st < 5 ? "Empty plot: the beam directions are not computed yet."
+        : "Directions of the two beams relative to their nominal directions: from the centre a thick line for the crab angle, then a thin line for the random angle, ending in a dot for each beam." });
+    if (st < 5) { f.svg.appendChild(el("text", { x: (f.sx(-R) + f.sx(R)) / 2, y: f.sy(R / 2), "text-anchor": "middle", class: "c-label" }, "nothing computed yet")); return; }
+    if (st >= 6) {
+      const a = st === 6 ? ease(p / 0.3) : 1, b = st === 6 ? ease((p - 0.35) / 0.6) : 1;
+      for (const [u0, sm, beam, zb, crab, ln, dot, rms] of [[e.idealIon, e.ionSmear, cfg.ion, e.ionZ, e.crabIon, "ln-p", "dot-p", "rms-p"], [e.idealE, e.eSmear, cfg.electron, e.electronZ, e.crabE, "ln-e", "dot-e", "rms-e"]]) {
+        const rel = (u) => [(angX(u) - angX(u0)) * 1e6, (angY(u) - angY(u0)) * 1e6];
+        const A = rel(V.rotate([0, 1, 0], zb * crab, u0)), F = rel(sm.dir);        // after the crab angle alone, and the final direction
+        const ax = A[0] * a, ay = A[1] * a, px = lim(A[0] + (F[0] - A[0]) * b, R), py = lim(A[1] + (F[1] - A[1]) * b, R);
+        f.svg.appendChild(el("ellipse", { cx: f.sx(ax), cy: f.sy(ay), rx: Math.abs(f.sx(beam.divHor * 1e6) - f.sx(0)), ry: Math.abs(f.sy(beam.divVer * 1e6) - f.sy(0)), class: rms }));
+        f.line(0, 0, ax, ay, ln + " ln-thick");
+        if (b > 0) { f.line(ax, ay, px, py, ln); f.svg.appendChild(el("circle", { cx: f.sx(px), cy: f.sy(py), r: 5, class: dot })); }
+      }
+    }
+    f.svg.appendChild(el("circle", { cx: f.sx(0), cy: f.sy(0), r: 4, class: "ring" }));
+  }
+
+  function buildPlayer() {
+    $("pl-chips").innerHTML = STAGES.map(([short], k) => `<button type="button" class="chip" data-go="${k}"><b>${k}</b><span>${short}</span></button>`).join("");
+    let d = "";
+    for (let u = -3.3; u <= 3.3001; u += 0.15) d += (d ? " L" : "M") + (60 + u * 16).toFixed(1) + "," + (23 - 19 * Math.exp(-u * u / 2)).toFixed(1);
+    $("pv-draws").innerHTML = DRAWS.map(([name], i) => `<div class="draw"><span class="nm"><b>${i + 1}</b> ${name}</span>` +
+      `<svg viewBox="0 0 120 26" aria-hidden="true"><path class="bell" d="${d} L112.8,23 L7.2,23 Z"/><line class="tick" y1="23"/><circle class="cur" r="3.8"/></svg><span class="val"></span></div>`).join("");
+  }
+  function fillDraws(e, st, p) {
+    $("pv-draws").querySelectorAll(".draw").forEach((box, i) => {
+      const [, key, at, val] = DRAWS[i], on = st >= at, c = box.querySelector("circle"), t = box.querySelector("line");
+      box.classList.toggle("on", on); box.classList.toggle("now", st === at);
+      c.style.display = t.style.display = on ? "" : "none";
+      if (on) {
+        const u = lim(val(e), 3.1), x = (60 + u * 16).toFixed(1), y1 = 23 - 19 * Math.exp(-u * u / 2), y = (st === at ? 3 + (y1 - 3) * ease(p / 0.5) : y1).toFixed(1);
+        c.setAttribute("cx", x); c.setAttribute("cy", y); t.setAttribute("x1", x); t.setAttribute("x2", x); t.setAttribute("y2", y);
+      }
+      box.querySelector(".val").textContent = on ? lastV[key] : "not drawn yet";
+    });
+  }
+  function fillEventTable(e, st) {
+    const done = st === LAST;
+    const row = (name, now, was, d) => `<tr><td>${name}</td>` + now.map((x, i) => `<td class="num${fx(x, d[i]) !== fx(was[i], d[i]) ? " chg" : ""}">${fx(x, d[i])}</td>`).join("") + "</tr>";
+    const five = [5, 5, 5, 5], at = [e.vertex[0] * 1e3, e.vertex[1] * 1e3, e.vertex[2], e.vertex[3] * S.MM_TO_PS];
+    $("tb-event").tBodies[0].innerHTML = row("proton beam", done ? e.out.ion : e.headOn.ion, e.headOn.ion, five) + row("electron beam", done ? e.out.electron : e.headOn.electron, e.headOn.electron, five);
+    $("tb-event-pos").tBodies[0].innerHTML = row("the collision", done ? at : [0, 0, 0, 0], [0, 0, 0, 0], [1, 2, 2, 1]);
+    $("pl-evstate").textContent = done ? "after abconv, changed numbers in purple" : "as the generator wrote it";
+  }
+  function renderPlayer(p) {
+    const e = events[idx];
+    drawEventPanel(e, stage, p); drawDirs(e, stage, p); fillDraws(e, stage, p);
+    return drawWhere(e, stage, p);
+  }
+  // everything of the player for the current stage and event; p is the position in the stage's animation, 1 = its end
+  function showPlayer(p) {
+    const e = events[idx], st = stage, v = lastV, n = STAGES[st][2];
+    document.querySelectorAll("#pl-chips .chip").forEach((c, k) => {
+      c.classList.toggle("cur", k === st); c.classList.toggle("done", k < st);
+      if (k === st) c.setAttribute("aria-current", "step"); else c.removeAttribute("aria-current");
+    });
+    $("pl-title").textContent = "Stage " + st + " of " + LAST + ". " + STAGES[st][1];
+    $("pl-rnd").textContent = st === 0 ? "the input" : n ? n + " random numbers" : "no random number";
+    $("pl-rnd").classList.toggle("none", !n);
+    document.querySelectorAll(".pl-stage").forEach((d) => { d.hidden = +d.getAttribute("data-stage") !== st; });
+    for (const k of ["event", "where", "dir"]) $("pv-box-" + k).classList.toggle("act", ACTIVE[st] === k);
+    document.querySelectorAll(".pl-prev").forEach((b) => { b.disabled = st === 0; });
+    document.querySelectorAll(".pl-next").forEach((b) => { b.textContent = st === LAST ? "next event, from stage 0" : "next stage"; });
+    $("pv-event-note").textContent = [
+      "The two beams meet head-on at the origin. Grey arrows: the particles the collision produced.",
+      "The code reads the two beam particles. Nothing changes.",
+      "Unchanged: the event is still as the generator wrote it.", "Unchanged: the event is still as the generator wrote it.",
+      "Unchanged: the event is still as the generator wrote it.", "Unchanged: the event is still as the generator wrote it.",
+      "Unchanged: the event is still as the generator wrote it.",
+      "Unchanged. Dashed: the two target directions of stage 6; the electron's lies almost on its head-on line. Grey line: the axis d. Purple arrow: the boost direction. Every angle is drawn " + KBIG + " times too large.",
+      "Rotated onto the axis d and then boosted: both beams lie on their targets, and the produced particles went with them. Every angle is drawn " + KBIG + " times too large."
+    ][st];
+    const frameName = "Accelerator frame: the z axis lies halfway between the two beams. ";
+    $("pv-where-note").textContent = st < 2 ? "Nothing computed yet."
+      : st === 2 ? frameName + "Time 0: the two bunch centres (crosses) are together at the origin. A curved line joins each centre to this event's particle of that bunch."
+      : st === 3 ? frameName + "The two particles meet at z = " + v.zInt + ". Sideways position: not computed yet."
+      : frameName + "The dashed lines are the paths of the two bunch centres. The grey line is the sideways position of both bunches at the time of the collision. The purple dot is the collision, at the sideways position " + v.xAcc + " in this frame. Turned into detector coordinates it is at x = " + v.vx + ", y = " + v.vy + ", z = " + v.vz + ", time " + v.vt + ".";
+    $("pv-dir-note").textContent = st < 5 ? "Nothing computed yet."
+      : st === 5 ? "The centre is the nominal direction of each beam: the proton beam at \u221225 mrad horizontally and +100 \u00b5rad vertically from +z, the electron beam along \u2212z."
+      : "Proton: " + v.ionAx + " horizontally and " + v.ionAy + " vertically from +z. Electron: " + v.eAx + " and " + v.eAy + " from \u2212z.";
+    fillEventTable(e, st);
+    const stretch = renderPlayer(p);
+    if (st >= 2) $("pv-where-note").textContent += " The sideways scale is stretched about " + Math.round(stretch / 5) * 5 + " times.";
+  }
+  function play() {
+    const t0 = performance.now(), D = DUR[stage];
+    const tick = (now) => { const p = Math.min(1, (now - t0) / D); renderPlayer(p); if (p < 1) raf = requestAnimationFrame(tick); };
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+  }
+  const canPlay = () => motionOK && !document.hidden && DUR[stage] > 0;
+  function setStage(k) {
+    stage = Math.max(0, Math.min(LAST, k)); cancelAnimationFrame(raf);
+    if (canPlay()) { showPlayer(0); play(); } else showPlayer(1);
+  }
+
+  const KOPT = { delimiters: [{ left: "\\[", right: "\\]", display: true }, { left: "\\(", right: "\\)", display: false }], throwOnError: false };
+  function typeset(node) { window.renderMathInElement(node, KOPT); }
+
+  function show() {
+    const e = events[idx];
+    accTau = null; cancelAnimationFrame(accRaf);
+    fillValues(e); drawBunch(e); drawWorld(e); drawAcc(e); drawX(e); drawDir(e);
+    cancelAnimationFrame(raf); showPlayer(1);
+    $("in-ev").value = idx + 1;
+  }
+  let manyTimer = null;
+  function regenerate() {
+    events = S.simulateMany(cfg, seed, N); show();
+    $("tb-many").tBodies[0].innerHTML = '<tr><td colspan="4">computing 200 000 events ...</td></tr>';
+    clearTimeout(manyTimer); manyTimer = setTimeout(fillMany, 30);
+  }
+
+  document.querySelectorAll("button.ev[data-step]").forEach((b) => b.addEventListener("click", () => {
+    idx = (idx + parseInt(b.getAttribute("data-step"), 10) + N) % N; show();
+  }));
+  // the player: its own next-event button replays the stage; the buttons under it bring the pictures back into view
+  $("pl-ev").addEventListener("click", () => { if (canPlay()) { renderPlayer(0); play(); } });
+  $("pl-chips").addEventListener("click", (ev) => { const c = ev.target.closest(".chip"); if (c) setStage(+c.getAttribute("data-go")); });
+  const toTop = (b) => { if (b.closest(".pl-foot")) $("player").scrollIntoView({ behavior: motionOK ? "smooth" : "auto", block: "start" }); };
+  document.querySelectorAll(".pl-prev").forEach((b) => b.addEventListener("click", () => { setStage(stage - 1); toTop(b); }));
+  document.querySelectorAll(".pl-next").forEach((b) => b.addEventListener("click", () => {
+    if (stage === LAST) { idx = (idx + 1) % N; stage = 0; show(); } else setStage(stage + 1);
+    toTop(b);
+  }));
+  // a dragged slider snaps to the collision within 5 ps; the keyboard moves in exact steps of 1 ps
+  $("acc-t").addEventListener("pointerdown", () => { accPtr = true; });
+  for (const n of ["pointerup", "pointercancel"]) window.addEventListener(n, () => { accPtr = false; });
+  $("acc-t").addEventListener("input", () => {
+    const e = events[idx], v = +$("acc-t").value;
+    cancelAnimationFrame(accRaf); accTau = Math.abs(v - e.tInt * S.MM_TO_PS) < (accPtr ? 5 : 0.6) ? null : v / S.MM_TO_PS;
+    accUser = true; drawAcc(e); accUser = false;
+  });
+  $("acc-play").hidden = !motionOK;
+  $("acc-play").addEventListener("click", () => {          // from the left end of the slider to the collision
+    const e = events[idx], inp = $("acc-t"), from = +inp.min, to = e.tInt * S.MM_TO_PS, D = 700 + 2.5 * (to - from), t0 = performance.now();
+    const tick = (now) => {
+      const p = Math.min(1, (now - t0) / D), v = from + (to - from) * p;
+      accTau = p < 1 ? v / S.MM_TO_PS : null; inp.value = Math.round(v); drawAcc(e);
+      if (p < 1) accRaf = requestAnimationFrame(tick);
+    };
+    cancelAnimationFrame(accRaf); accRaf = requestAnimationFrame(tick);
+  });
+  $("in-ev").addEventListener("change", () => { const n = parseInt($("in-ev").value, 10); if (n >= 1 && n <= N) { idx = n - 1; show(); } else $("in-ev").value = idx + 1; });
+  $("in-seed").addEventListener("change", () => { const n = parseInt($("in-seed").value, 10); if (n >= 1) { seed = n; idx = 0; regenerate(); } else $("in-seed").value = seed; });
+  let rt = null, lastW = window.innerWidth;
+  window.addEventListener("resize", () => { if (window.innerWidth === lastW) return; lastW = window.innerWidth; clearTimeout(rt); rt = setTimeout(show, 150); });
+
+  buildPlayer();
+  regenerate();
+  document.addEventListener("DOMContentLoaded", () => {
+    const go = () => { if (!window.renderMathInElement) return; typeset(document.body); };
+    if (window.renderMathInElement) go(); else window.addEventListener("load", go);
+  });
+})();
+</script>

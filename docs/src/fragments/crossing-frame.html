@@ -1,0 +1,770 @@
+<script src="../figure-data.js"></script>
+<script src="../charts.js"></script>
+<main>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="mk-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-ink"/></marker><marker id="mk-mu" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-mu"/></marker><marker id="mk-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-p"/></marker><marker id="mk-e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-e"/></marker><marker id="mk-ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-ab"/></marker><marker id="mk-fix" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-fix"/></marker><marker id="mk-ref" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-ref"/></marker>
+</defs></svg>
+
+<h1>abconv crossing frame: defects of v0.2.1 and the changes in PR #38 and PR #42</h1>
+<p class="lead">abconv turns a head-on collision into one with the EIC crossing angle. In v0.2.1 the beams came out
+right, but two kinds of positions did not follow them: decay vertices stayed where the head-on event had them, and
+the interaction point was built for a crossing angle of the opposite sign. PR #38 repairs the decay vertices. PR #42
+builds on it and repairs the interaction point, the presets and the beam energies. Section 11 traces both
+defects to one change of 2021 and says why no check caught them.</p>
+<p class="meta">Measured numbers: 10x100 high divergence,
+NC DIS 10 &lt; Q² &lt; 100 GeV², <span id="n-events"></span> events.</p>
+
+<div class="story">
+  <div><h3>abconv v0.2.1</h3><p class="who">the released version</p>
+    <p>Beam directions: <span class="ok">right</span> (−25 mrad, +0.10 mrad).</p>
+    <p>Decay vertices: <span class="bad">25 mrad off</span> their parents' momenta.</p>
+    <p>Interaction point: <span class="bad">mirrored in x</span>.</p>
+    <p>Presets: +25e-3, the <span class="bad">opposite sign</span> of the output.</p></div>
+  <div><h3><a href="https://github.com/eic/afterburner/pull/38">PR #38</a></h3><p class="who">29 Oct 2026</p>
+    <p>Applies the boost and the rotation to vertex positions too.</p>
+    <p>Decay vertices: <span class="ok">aligned</span>.</p>
+    <p>Interaction point and presets: <span class="bad">unchanged</span>.</p></div>
+  <div><h3><a href="https://github.com/eic/afterburner/pull/42">PR #42</a></h3><p class="who">16 Nov 2026, on top of #38</p>
+    <p>One Lorentz transform for momenta and vertices, built in the frame of the presets.</p>
+    <p>Interaction point: <span class="ok">right sign</span>.</p>
+    <p>Presets: −25e-3, <span class="ok">the ePIC angle</span>.</p></div>
+</div>
+
+<div class="tiles" id="tiles"></div>
+
+<h2>1. Terms</h2>
+<dl class="vars">
+  <dt>beam, bunch</dt><dd>The particles do not come as a steady stream. They come in packets called bunches, about
+    1 cm (electrons) to several cm (protons) long and a fraction of a millimetre wide.</dd>
+  <dt>interaction point, IP</dt><dd>The place where one proton and one electron of two crossing bunches collide. It
+    is different in every event. It is also called the primary vertex.</dd>
+  <dt>IP6, IP8</dt><dd>The two places on the EIC ring where the beams can collide. ePIC sits at IP6.</dd>
+  <dt>mrad</dt><dd>Milliradian. 25 mrad = 0.025 rad = 1.43°. For an angle α this small, sin α ≈ tan α ≈ α.</dd>
+  <dt>crossing angle θ<sub>c</sub></dt><dd>The two beams do not meet head-on. They cross at the angle θ<sub>c</sub>,
+    so that each beam can leave through its own magnets: θ<sub>c</sub> = 25 mrad at IP6, 35 mrad at IP8.</dd>
+  <dt>head-on event</dt><dd>What the event generator writes: proton exactly along +z, electron exactly along −z.</dd>
+  <dt>afterburner</dt><dd>A program (here <code>abconv</code>) that takes head-on events and moves every particle so
+    that the beams cross at the real angle, with the real bunch sizes.</dd>
+  <dt>displaced vertex</dt><dd>A particle such as a Λ baryon flies some distance and then decays. The decay point
+    is a vertex away from the IP.</dd>
+</dl>
+<h3>Symbols</h3>
+<p>Each symbol below has one meaning on the whole page.</p>
+<dl class="vars">
+  <dt>x, y, z</dt><dd>the ePIC axes of section 2: the electron beam runs along −z, x points to the ring centre, y up.</dd>
+  <dt>hat, \(\hat z\)</dt><dd>A hat marks a unit vector: an arrow of length 1 that gives a direction only.
+    \(\hat z = (0, 0, 1)\) points along +z.</dd>
+  <dt>\(\hat d_p\), \(\hat d_e\)</dt><dd>unit vectors along the proton beam and along the electron beam. The
+    subscripts and labels p and e always mean proton and electron.</dd>
+  <dt>θ<sub>c</sub></dt><dd>the crossing angle, a positive number: 25 mrad at IP6, so θ<sub>c</sub>/2 = 12.5 mrad.
+    In ePIC the proton beam leaves at −θ<sub>c</sub> from +z, toward −x.</dd>
+  <dt>θ<sub>h</sub>, θ<sub>v</sub></dt><dd>abconv's presets <code>crossing_angle_hor</code> and
+    <code>crossing_angle_ver</code>: numbers in its configuration, with a sign. Section 3 shows which beam
+    direction they give.</dd>
+  <dt>R<sub>x</sub>(α), R<sub>y</sub>(α)</dt><dd>a turn by the angle α about the x axis or the y axis, right-handed:
+    R<sub>y</sub>(α) turns +z toward +x, R<sub>x</sub>(α) turns +z toward −y.</dd>
+  <dt>\(\vec\beta\)</dt><dd>a boost vector: a velocity divided by the speed of light c (section 6). Its length
+    \(|\vec\beta|\) is a fraction of c. Drawings and code write it β.</dd>
+  <dt>B(\(\vec\beta\)), R, T</dt><dd>B(\(\vec\beta\)) is the boost that gives every particle the extra
+    velocity \(\vec\beta\)c. R is a rotation. T = B·R is one Lorentz transformation that applies R first, then
+    B.</dd>
+  <dt>γ</dt><dd>the Lorentz factor of a boost, \(1/\sqrt{1 - |\vec\beta|^2}\): the factor by which it raises the
+    energy of a particle at rest.</dd>
+  <dt>z<sub>p</sub>, z<sub>e</sub>, z, t</dt><dd>positions of the colliding proton and electron inside their
+    bunches, and the place and time of the collision (section 4).</dd>
+  <dt>p<sub>x</sub>, p<sub>y</sub>, p<sub>z</sub>, E</dt><dd>momentum components and energy of a particle;
+    |p| is the length of its momentum.</dd>
+  <dt>√s</dt><dd>the collision energy in the centre-of-mass frame.</dd>
+  <dt>ξ<sub>x</sub></dt><dd>the random part of the IP's x, from the bunch width (section 5).</dd>
+  <dt>σ</dt><dd>the standard deviation (rms width) of a distribution.</dd>
+  <dt>η, φ</dt><dd>pseudorapidity and azimuth of a particle; the azimuth is the angle about z, counted from +x.</dd>
+</dl>
+
+<h2>2. ePIC frame and beam directions</h2>
+<p>The electron beam runs along −z. The proton beam leaves at −θ<sub>c</sub> = −25 mrad from +z, toward −x, and +0.10 mrad vertically.
+x points to the centre of the accelerator ring and y points up.</p>
+<div class="panels">
+  <figure><p class="fig-title">Seen from above (x-z plane)</p><svg viewBox="0 0 400 250" role="img" aria-label="Top view. The electron beam runs along minus z. The proton beam crosses it and leaves toward plus z and minus x, 25 mrad from the z axis.">
+      <line x1="24" y1="125" x2="384" y2="125" class="d-axis" marker-end="url(#mk-mu)"/>
+      <text x="392" y="143" text-anchor="end" class="d-small">+z</text>
+      <line x1="200" y1="236" x2="200" y2="20" class="d-axis" marker-end="url(#mk-mu)"/>
+      <text x="208" y="24" class="d-small">+x: toward the ring centre</text>
+      <text x="208" y="240" class="d-small">−x: ring outside</text>
+      <line x1="350" y1="125" x2="52" y2="125" class="d-e" stroke-width="2.5" marker-end="url(#mk-e)"/>
+      <line x1="61" y1="69" x2="339" y2="181" class="d-p" stroke-width="2.5" marker-end="url(#mk-p)"/>
+      <path d="M290,125 A90,90 0 0 1 283.4,158.7" class="d-p" stroke-width="1.3"/>
+      <text x="297" y="147" class="d-small t-p">−θ<tspan baseline-shift="sub" font-size="75%">c</tspan> = −25 mrad</text>
+      <text x="336" y="202" text-anchor="end" class="d-text t-p">protons out</text>
+      <text x="62" y="58" class="d-text t-p">protons in</text>
+      <text x="56" y="116" class="d-text t-e">electrons out</text>
+      <text x="346" y="116" text-anchor="end" class="d-text t-e">electrons in</text>
+      <text x="188" y="146" text-anchor="end" class="d-small">IP</text>
+      <circle cx="200" cy="125" r="3.5" class="mk-ink"/>
+    </svg>
+    <figcaption>The protons leave toward the outside of the ring, where the far-forward detectors are.</figcaption></figure>
+  <figure><p class="fig-title">Seen from the side (y-z plane)</p><svg viewBox="0 0 400 250" role="img" aria-label="Side view. The electron beam runs along minus z. The proton beam leaves 0.10 mrad above the z axis.">
+      <line x1="24" y1="125" x2="384" y2="125" class="d-axis" marker-end="url(#mk-mu)"/>
+      <text x="392" y="143" text-anchor="end" class="d-small">+z</text>
+      <line x1="200" y1="236" x2="200" y2="20" class="d-axis" marker-end="url(#mk-mu)"/>
+      <text x="208" y="24" class="d-small">+y: up, to the sky</text>
+      <line x1="350" y1="125" x2="52" y2="125" class="d-e" stroke-width="2.5" marker-end="url(#mk-e)"/>
+      <line x1="61.4" y1="144.5" x2="338.6" y2="105.5" class="d-p" stroke-width="2.5" marker-end="url(#mk-p)"/>
+      <text x="384" y="92" text-anchor="end" class="d-text t-p">protons out: +0.10 mrad</text>
+      <text x="56" y="116" class="d-text t-e">electrons out</text>
+      <text x="188" y="146" text-anchor="end" class="d-small">IP</text>
+      <circle cx="200" cy="125" r="3.5" class="mk-ink"/>
+    </svg>
+    <figcaption>The protons also climb a little: 0.10 mrad.</figcaption></figure>
+</div>
+<p class="meta">Angles are drawn much larger than they are: 25 mrad about 15 times, 0.10 mrad about 1400 times.</p>
+
+<h2>3. Beam directions in the v0.2.1 presets</h2>
+<p>abconv describes each beam by a direction: a unit vector, written with a hat. Its three numbers say how far the
+arrow goes along x, y and z. The proton direction comes from the presets θ<sub>h</sub> and θ<sub>v</sub>: start
+from \(\hat z\), turn it by θ<sub>h</sub> about the y axis, then by θ<sub>v</sub> about the x axis.</p>
+\[
+\hat d_e = (0,\,0,\,-1), \qquad
+\hat d_p = R_x(\theta_v)\,R_y(\theta_h)\,\hat z = (\sin\theta_h,\; -\cos\theta_h \sin\theta_v,\; \cos\theta_h\cos\theta_v).
+\]
+<dl class="vars">
+  <dt>\(\hat d_e\)</dt><dd>direction of the electron beam: straight along −z.</dd>
+  <dt>\(\hat d_p\)</dt><dd>direction of the proton beam: \(\hat z\) turned by R<sub>y</sub>(θ<sub>h</sub>),
+    which moves the arrow toward +x for θ<sub>h</sub> &gt; 0, then by R<sub>x</sub>(θ<sub>v</sub>), which moves it
+    toward −y for θ<sub>v</sub> &gt; 0.</dd>
+  <dt>θ<sub>h</sub></dt><dd>the preset <code>crossing_angle_hor</code>, the horizontal crossing angle.</dd>
+  <dt>θ<sub>v</sub></dt><dd>the preset <code>crossing_angle_ver</code>, the vertical crossing angle.</dd>
+</dl>
+<div class="panels">
+  <figure><p class="fig-title">Horizontal: preset against output</p><svg viewBox="0 0 400 250" role="img" aria-label="Top view. The preset points the proton to plus 25 mrad, toward plus x. The output proton leaves at minus 25 mrad, toward minus x.">
+      <line x1="24" y1="125" x2="384" y2="125" class="d-axis" marker-end="url(#mk-mu)"/>
+      <text x="392" y="143" text-anchor="end" class="d-small">+z</text>
+      <line x1="200" y1="236" x2="200" y2="20" class="d-axis" marker-end="url(#mk-mu)"/>
+      <text x="208" y="24" class="d-small">+x</text>
+      <line x1="200" y1="125" x2="52" y2="125" class="d-e" stroke-width="2.5" marker-end="url(#mk-e)"/>
+      <line x1="200" y1="125" x2="339" y2="69" class="d-p" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#mk-p)"/>
+      <line x1="200" y1="125" x2="339" y2="181" class="d-p" stroke-width="2.5" marker-end="url(#mk-p)"/>
+      <text x="384" y="58" text-anchor="end" class="d-text t-p">preset d̂p: +25 mrad</text>
+      <text x="384" y="204" text-anchor="end" class="d-text t-p">abconv output: −25 mrad</text>
+      <text x="56" y="116" class="d-text t-e">d̂e = (0, 0, −1)</text>
+      <circle cx="200" cy="125" r="3.5" class="mk-ink"/>
+    </svg></figure>
+  <figure><p class="fig-title">Vertical: preset against output</p><svg viewBox="0 0 400 250" role="img" aria-label="Side view. The preset points the proton 0.10 mrad down. The output proton leaves 0.10 mrad up.">
+      <line x1="24" y1="125" x2="384" y2="125" class="d-axis" marker-end="url(#mk-mu)"/>
+      <text x="392" y="143" text-anchor="end" class="d-small">+z</text>
+      <line x1="200" y1="236" x2="200" y2="20" class="d-axis" marker-end="url(#mk-mu)"/>
+      <text x="208" y="24" class="d-small">+y</text>
+      <line x1="200" y1="125" x2="52" y2="125" class="d-e" stroke-width="2.5" marker-end="url(#mk-e)"/>
+      <line x1="200" y1="125" x2="338.6" y2="144.5" class="d-p" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#mk-p)"/>
+      <line x1="200" y1="125" x2="338.6" y2="105.5" class="d-p" stroke-width="2.5" marker-end="url(#mk-p)"/>
+      <text x="384" y="170" text-anchor="end" class="d-text t-p">preset d̂p: −0.10 mrad</text>
+      <text x="384" y="88" text-anchor="end" class="d-text t-p">abconv output: +0.10 mrad</text>
+      <text x="56" y="116" class="d-text t-e">d̂e</text>
+      <circle cx="200" cy="125" r="3.5" class="mk-ink"/>
+    </svg></figure>
+</div>
+<p>The values in v0.2.1 and what comes out:</p>
+<ul>
+  <li>Every IP6 preset (40 of them) sets θ<sub>h</sub> = <code>+25e-3</code> and θ<sub>v</sub> = <code>+100e-6</code>.</li>
+  <li>With these, \(\hat d_p\) ≈ (+0.025, −0.0001, 1): the configured proton points to <b>+25 mrad</b>
+    horizontally, toward +x.</li>
+  <li>Vertically it points to <b>−0.10 mrad</b>, down, because <code>rotateX(+θ<sub>v</sub>)</code>, which is R<sub>x</sub>(θ<sub>v</sub>), tilts +z toward −y.</li>
+  <li>The real machine and ePIC have −25 mrad and +0.10 mrad: both signs are opposite to the preset.</li>
+  <li>The protons that abconv v0.2.1 writes leave at −25.0 mrad and +0.10 mrad: right, and opposite to its own
+    preset. Sections 6 and 7 show how.</li>
+</ul>
+
+<h2>4. Bunch positions z<sub>p</sub> and z<sub>e</sub>, collision time ct and position z</h2>
+<p>Each collision comes from a proton at position z<sub>p</sub> in its bunch and an electron at position
+z<sub>e</sub> in its bunch. Both abconv and eicBeamShape set</p>
+\[
+ct = \frac{z_e - z_p}{2}, \qquad z = \frac{z_e + z_p}{2}
+\quad\Longrightarrow\quad z_e = z + ct, \quad z_p = z - ct .
+\]
+<dl class="vars">
+  <dt><em>t</em> = 0</dt><dd>the moment the centres of the two bunches pass through each other. That point is z = 0.</dd>
+  <dt>z<sub>p</sub></dt><dd>where the colliding proton is at t = 0, measured along z from the centre of its bunch.
+    The protons move toward +z, so z<sub>p</sub> &gt; 0 is the front of the proton bunch.</dd>
+  <dt>z<sub>e</sub></dt><dd>where the colliding electron is at t = 0, measured along z from the centre of its bunch.
+    The electrons move toward −z, so z<sub>e</sub> &gt; 0 is the back of the electron bunch.</dd>
+  <dt><em>ct</em></dt><dd>the time of the collision, multiplied by the speed of light c. It is then a length (mm),
+    the distance light travels in the time t. Both beams move at almost exactly c.</dd>
+  <dt><em>z</em></dt><dd>the place of the collision along the beam line.</dd>
+</dl>
+<p>Where the formulas come from: at the time t the proton is at z<sub>p</sub> + ct, the electron at
+z<sub>e</sub> − ct. They collide when they are at the same place: z<sub>p</sub> + ct = z<sub>e</sub> − ct. Solve
+for ct, then put it back to get z.</p>
+<figure>
+  <p class="fig-title">Three snapshots of the same pair, z<sub>p</sub> = −2 mm and z<sub>e</sub> = +3 mm</p>
+  <svg viewBox="0 0 520 290" role="img" aria-label="Three snapshots. Before the crossing the proton bunch is on the left and the electron bunch on the right. At ct = 0 the bunch centres overlap at z = 0, the proton sits 2 mm behind the centre and the electron 3 mm behind its centre. At ct = 2.5 mm the proton and the electron are at the same place, z = 0.5 mm.">
+    <g class="d-small"><text x="20" y="24" class="d-b">ct = −3 mm: the bunches approach</text>
+    <text x="20" y="114" class="d-b">ct = 0: the bunch centres pass each other at z = 0</text>
+    <text x="20" y="204" class="d-b">ct = +2.5 mm: this proton and this electron meet</text></g>
+    <g><line x1="40" y1="60" x2="490" y2="60" class="d-axis" marker-end="url(#mk-mu)"/><line x1="260" y1="52" x2="260" y2="68" class="d-axis"/>
+      <ellipse cx="170" cy="53" rx="95" ry="7" class="f-p"/><ellipse cx="350" cy="67" rx="95" ry="7" class="f-e"/>
+      <circle cx="110" cy="53" r="4.5" class="dot-p"/><circle cx="440" cy="67" r="4.5" class="dot-e"/>
+      <line x1="150" y1="36" x2="190" y2="36" class="d-p" stroke-width="1.5" marker-end="url(#mk-p)"/><text x="100" y="40" class="d-small t-p">protons</text>
+      <line x1="370" y1="86" x2="330" y2="86" class="d-e" stroke-width="1.5" marker-end="url(#mk-e)"/><text x="378" y="90" class="d-small t-e">electrons</text>
+      <text x="496" y="76" text-anchor="end" class="d-small">z</text></g>
+    <g><line x1="40" y1="150" x2="490" y2="150" class="d-axis" marker-end="url(#mk-mu)"/><line x1="260" y1="130" x2="260" y2="170" class="d-axis"/>
+      <ellipse cx="260" cy="143" rx="95" ry="7" class="f-p"/><ellipse cx="260" cy="157" rx="95" ry="7" class="f-e"/>
+      <circle cx="200" cy="143" r="4.5" class="dot-p"/><circle cx="350" cy="157" r="4.5" class="dot-e"/>
+      <line x1="260" y1="131" x2="203" y2="131" class="d-p" stroke-width="1.2" marker-end="url(#mk-p)"/><text x="196" y="135" text-anchor="end" class="d-small t-p">z<tspan baseline-shift="sub" font-size="75%">p</tspan> = −2 mm</text>
+      <line x1="260" y1="170" x2="347" y2="170" class="d-e" stroke-width="1.2" marker-end="url(#mk-e)"/><text x="356" y="174" class="d-small t-e">z<tspan baseline-shift="sub" font-size="75%">e</tspan> = +3 mm</text>
+      <text x="264" y="186" class="d-small">z = 0</text></g>
+    <g><line x1="40" y1="240" x2="490" y2="240" class="d-axis" marker-end="url(#mk-mu)"/><line x1="260" y1="232" x2="260" y2="248" class="d-axis"/>
+      <ellipse cx="335" cy="233" rx="95" ry="7" class="f-p"/><ellipse cx="185" cy="247" rx="95" ry="7" class="f-e"/>
+      <circle cx="275" cy="240" r="11" class="d-ink" stroke-width="1.5"/>
+      <circle cx="275" cy="235" r="4.5" class="dot-p"/><circle cx="275" cy="245" r="4.5" class="dot-e"/>
+      <text x="275" y="276" text-anchor="middle" class="d-small">collision at z = (3 − 2)/2 = +0.5 mm, ct = (3 + 2)/2 = +2.5 mm</text></g>
+  </svg>
+  <figcaption>Blue: proton bunch, moving right. Orange: electron bunch, moving left. The dots are the two particles
+  that will collide.</figcaption>
+</figure>
+<figure>
+  <p class="fig-title">Position z against time ct for the same pair</p>
+  <svg viewBox="0 0 520 300" role="img" aria-label="Position against time. The proton line starts at z = z p and rises to the right, the electron line starts at z = z e and rises to the left. They cross at z = (z e + z p)/2 and ct = (z e − z p)/2.">
+    <line x1="30" y1="250" x2="500" y2="250" class="d-axis" marker-end="url(#mk-mu)"/><text x="500" y="268" text-anchor="end" class="d-small">z (position)</text>
+    <line x1="260" y1="285" x2="260" y2="20" class="d-axis" marker-end="url(#mk-mu)"/><text x="268" y="24" class="d-small">ct (time)</text>
+    <line x1="260" y1="250" x2="440" y2="70" class="d-dot"/><line x1="260" y1="250" x2="80" y2="70" class="d-dot"/>
+    <text x="182" y="184" text-anchor="end" class="d-small">bunch centres</text>
+    <line x1="180" y1="250" x2="360" y2="70" class="d-p" stroke-width="2.2"/><line x1="380" y1="250" x2="200" y2="70" class="d-e" stroke-width="2.2"/>
+    <text x="364" y="62" class="d-small t-p">proton: z = z<tspan baseline-shift="sub" font-size="75%">p</tspan> + ct</text><text x="196" y="62" text-anchor="end" class="d-small t-e">electron: z = z<tspan baseline-shift="sub" font-size="75%">e</tspan> − ct</text>
+    <line x1="280" y1="150" x2="280" y2="250" class="d-thin" stroke-dasharray="3 3"/><line x1="280" y1="150" x2="260" y2="150" class="d-thin" stroke-dasharray="3 3"/>
+    <circle cx="280" cy="150" r="5" class="mk-ink"/>
+    <text x="180" y="268" text-anchor="middle" class="d-text t-p">z<tspan baseline-shift="sub" font-size="75%">p</tspan></text><text x="380" y="268" text-anchor="middle" class="d-text t-e">z<tspan baseline-shift="sub" font-size="75%">e</tspan></text>
+    <text x="284" y="268" class="d-text">z = (z<tspan baseline-shift="sub" font-size="75%">e</tspan> + z<tspan baseline-shift="sub" font-size="75%">p</tspan>)/2</text>
+    <text x="254" y="146" text-anchor="end" class="d-text">ct = (z<tspan baseline-shift="sub" font-size="75%">e</tspan> − z<tspan baseline-shift="sub" font-size="75%">p</tspan>)/2</text>
+    <text x="302" y="154" class="d-small">collision</text>
+  </svg>
+  <figcaption>Each particle is a straight line. Where the lines cross, the particles are at the same place at the
+  same time. Read z below the crossing and ct to its left. z<sub>e</sub> = z + ct is the electron's place in its bunch,
+  z<sub>p</sub> = z − ct the proton's.</figcaption>
+</figure>
+
+<h2>5. IP x against z + ct with crab crossing</h2>
+<p>With a crossing angle the bunches would pass through each other at a slant and overlap badly. Crab cavities
+therefore tilt both bunches so that, at the IP, both lie along the line halfway between the two beams (the
+bisector). For a proton beam at −θ<sub>c</sub> that line is at −θ<sub>c</sub>/2 = −12.5 mrad.</p>
+<figure>
+  <p class="fig-title">Top view at ct = 0: both bunches lie on the bisector</p>
+  <svg viewBox="0 0 520 240" role="img" aria-label="Top view. Both bunches are tilted by minus half the crossing angle. An electron at position z e in its bunch sits at x = minus half the crossing angle times z e and flies along minus z keeping that x.">
+    <line x1="20" y1="120" x2="500" y2="120" class="d-axis" marker-end="url(#mk-mu)"/><text x="506" y="138" text-anchor="end" class="d-small">+z</text>
+    <line x1="260" y1="225" x2="260" y2="16" class="d-axis" marker-end="url(#mk-mu)"/><text x="268" y="20" class="d-small">+x</text>
+    <line x1="121" y1="64" x2="399" y2="176" class="d-p" stroke-width="1" stroke-dasharray="2 4"/>
+    <text x="404" y="190" class="d-small t-p">proton beam, −θ<tspan baseline-shift="sub" font-size="75%">c</tspan></text>
+    <ellipse cx="260" cy="120" rx="175" ry="11" class="f-p" transform="rotate(11 260 120)"/>
+    <ellipse cx="260" cy="120" rx="150" ry="6" class="f-e" transform="rotate(11 260 120)"/>
+    <line x1="368" y1="141" x2="110" y2="141" class="d-e" stroke-width="2" marker-end="url(#mk-e)"/>
+    <circle cx="368" cy="141" r="5" class="dot-e"/>
+    <line x1="260" y1="84" x2="365" y2="84" class="d-ink" stroke-width="1" marker-end="url(#mk-ink)"/><line x1="368" y1="78" x2="368" y2="136" class="d-thin" stroke-dasharray="3 3"/>
+    <text x="314" y="76" text-anchor="middle" class="d-text">z<tspan baseline-shift="sub" font-size="75%">e</tspan></text>
+    <text x="376" y="108" class="d-text">x = −(θ<tspan baseline-shift="sub" font-size="75%">c</tspan>/2)·z<tspan baseline-shift="sub" font-size="75%">e</tspan></text>
+    <text x="114" y="160" class="d-small t-e">flies along −z, keeps its x</text>
+    <text x="96" y="76" text-anchor="end" class="d-small">bunches: −θ<tspan baseline-shift="sub" font-size="75%">c</tspan>/2</text>
+  </svg>
+  <figcaption>The electron beam is exactly along −z, so an electron never changes its x. Its x is set by where it
+  sits in the tilted bunch, and that is the x of its collision.</figcaption>
+</figure>
+<p>With z<sub>e</sub> = z + ct from section 4, the right answer for ePIC is</p>
+\[
+x_{\rm IP} = -\frac{\theta_c}{2}\,(z + ct) + \xi_x, \qquad \theta_c = 25\ \text{mrad},
+\]
+<p>where x<sub>IP</sub> is the x of the collision and ξ<sub>x</sub> its random part from the bunch width (about 0.1 mm). The slope of IP x against
+z + ct must be <b>−12.5 mrad</b>. This slope is the number that tells right from wrong on this page.</p>
+
+<h2>6. Boost and boost vector</h2>
+<p>A <b>boost</b> answers the question: how does the same event look to an observer who moves at constant
+velocity? It is the Lorentz transformation between two frames that move against each other, with no turning
+involved. The <b>boost vector</b> \(\vec\beta\) is the velocity of that motion divided by c: its direction is the
+direction of the motion, its length the speed as a fraction of the speed of light: \(|\vec\beta|\) = 0.0125 means
+1.25 % of c. Drawings and code write it β.</p>
+<p>An everyday picture: rain falls straight down. Seen from a car that drives forward, the rain comes slanted from
+the front. Nothing happened to the rain. The slant is the car's velocity, seen from the car, and it points
+backward: <em>opposite</em> to the car's motion.</p>
+<p>That last point gives two ways to use one vector, and they differ by a sign:</p>
+<div class="panels">
+  <figure><p class="fig-title">Active boost: particles pushed by β</p>
+    <svg viewBox="0 0 400 220" role="img" aria-label="Active boost: both beam arrows, first along plus and minus z, get an extra velocity toward plus x and tilt toward plus x.">
+      <line x1="200" y1="120" x2="330" y2="120" class="d-dot"/><line x1="200" y1="120" x2="70" y2="120" class="d-dot"/>
+      <line x1="200" y1="120" x2="327.6" y2="95.2" class="d-p" stroke-width="2.4" marker-end="url(#mk-p)"/>
+      <line x1="200" y1="120" x2="72.4" y2="95.2" class="d-e" stroke-width="2.4" marker-end="url(#mk-e)"/>
+      <line x1="200" y1="190" x2="200" y2="150" class="d-ref" stroke-width="3" marker-end="url(#mk-ref)"/>
+      <text x="216" y="176" class="d-text t-ref">β, toward +x</text>
+      <text x="334" y="86" text-anchor="end" class="d-small t-p">proton, now tilted toward +x</text>
+      <text x="66" y="86" class="d-small t-e">electron, too</text>
+      <text x="200" y="26" text-anchor="middle" class="d-small">dotted: before. Every particle gets the extra velocity β.</text>
+      <g transform="translate(30 206)"><line x1="0" y1="0" x2="26" y2="0" class="d-axis" marker-end="url(#mk-mu)"/><line x1="0" y1="0" x2="0" y2="-26" class="d-axis" marker-end="url(#mk-mu)"/><text x="31" y="4" class="d-small">z</text><text x="-4" y="-31" class="d-small">x</text></g>
+    </svg>
+    <figcaption>This is B(\(\vec\beta\)). CLHEP's <code>HepBoost(β)</code> works this way.</figcaption></figure>
+  <figure><p class="fig-title">Passive boost: observer moving with β</p>
+    <svg viewBox="0 0 400 220" role="img" aria-label="Passive boost: the observer moves toward plus x, so both beam arrows appear tilted toward minus x.">
+      <line x1="200" y1="100" x2="330" y2="100" class="d-dot"/><line x1="200" y1="100" x2="70" y2="100" class="d-dot"/>
+      <line x1="200" y1="100" x2="327.6" y2="124.8" class="d-p" stroke-width="2.4" marker-end="url(#mk-p)"/>
+      <line x1="200" y1="100" x2="72.4" y2="124.8" class="d-e" stroke-width="2.4" marker-end="url(#mk-e)"/>
+      <circle cx="200" cy="186" r="7" class="d-ref" stroke-width="2"/><circle cx="200" cy="186" r="2.5" class="mk-ref"/>
+      <line x1="200" y1="176" x2="200" y2="146" class="d-ref" stroke-width="3" marker-end="url(#mk-ref)"/>
+      <text x="214" y="190" class="d-text t-ref">observer moves with β</text>
+      <text x="334" y="142" text-anchor="end" class="d-small t-p">proton appears tilted toward −x</text>
+      <text x="66" y="142" class="d-small t-e">electron, too</text>
+      <text x="200" y="26" text-anchor="middle" class="d-small">dotted: before. The particles appear pushed by −β.</text>
+      <g transform="translate(30 206)"><line x1="0" y1="0" x2="26" y2="0" class="d-axis" marker-end="url(#mk-mu)"/><line x1="0" y1="0" x2="0" y2="-26" class="d-axis" marker-end="url(#mk-mu)"/><text x="31" y="4" class="d-small">z</text><text x="-4" y="-31" class="d-small">x</text></g>
+    </svg>
+    <figcaption>This is B(\(-\vec\beta\)). HepMC3's <code>GenEvent::boost(β)</code> works this way.</figcaption></figure>
+</div>
+<p>For particles that move at nearly c, a sideways boost of size \(|\vec\beta|\) tilts the direction by an angle
+of about \(|\vec\beta|\) radians. So a boost of 0.0125 across the beams tilts both beams by 12.5 mrad, to the same side.</p>
+
+<h3>Boost vector in abconv</h3>
+<p>It is half the sum of the two beam directions of section 3 (<code>Afterburner.cc</code> v0.2.1, lines 323-328),
+to first order in the small angles:</p>
+\[
+\vec\beta = \tfrac12(\hat d_p + \hat d_e) \approx \Big(\tfrac{\theta_h}{2},\; -\tfrac{\theta_v}{2},\; -\tfrac{\theta_h^2}{4}\Big).
+\]
+<figure>
+  <p class="fig-title">Adding the two directions of the v0.2.1 preset (θ<sub>h</sub> = +25 mrad)</p>
+  <svg viewBox="0 0 520 230" role="img" aria-label="The electron direction points left, the preset proton direction points right and slightly toward plus x. Their sum is a short arrow toward plus x; half of it is the boost vector.">
+    <line x1="250" y1="160" x2="80" y2="160" class="d-e" stroke-width="2.4" marker-end="url(#mk-e)"/>
+    <line x1="250" y1="160" x2="407.6" y2="96.3" class="d-p" stroke-width="2.4" marker-end="url(#mk-p)"/>
+    <line x1="407.6" y1="96.3" x2="237.6" y2="96.3" class="d-dot"/><line x1="80" y1="160" x2="237.6" y2="96.3" class="d-dot"/>
+    <line x1="250" y1="160" x2="238.6" y2="101" class="d-thin" stroke-width="1.5" marker-end="url(#mk-mu)"/>
+    <line x1="250" y1="160" x2="244.2" y2="130" class="d-ref" stroke-width="2.6" marker-end="url(#mk-ref)"/>
+    <text x="84" y="178" class="d-text t-e">d̂e, length 1</text>
+    <text x="412" y="92" text-anchor="end" class="d-text t-p" dy="-8">d̂p (preset), length 1</text>
+    <text x="230" y="90" text-anchor="end" class="d-small">d̂p + d̂e, length ≈ θ<tspan baseline-shift="sub" font-size="75%">h</tspan></text>
+    <text x="262" y="184" class="d-text t-ref">β = half of the sum: ≈ θ<tspan baseline-shift="sub" font-size="75%">h</tspan>/2, toward +x</text>
+    <g transform="translate(40 70)"><line x1="0" y1="0" x2="26" y2="0" class="d-axis" marker-end="url(#mk-mu)"/><line x1="0" y1="0" x2="0" y2="-26" class="d-axis" marker-end="url(#mk-mu)"/><text x="31" y="4" class="d-small">z</text><text x="-4" y="-31" class="d-small">x</text></g>
+  </svg>
+  <figcaption>The two long arrows nearly cancel. What is left is short and points across the beams, toward the side
+  the proton is tilted to. Its small part along −z is the −θ<sub>h</sub>²/4.</figcaption>
+</figure>
+<p>Why half the sum: a boost of θ<sub>c</sub>/2 across the beams tilts <em>both</em> beams by θ<sub>c</sub>/2. A
+rotation by θ<sub>c</sub>/2 then brings the electron back onto −z and takes the proton to the full
+θ<sub>c</sub>. Boost and rotation together make the crossing
+angle.</p>
+
+<h2>7. Momentum transform in v0.2.1</h2>
+<p>abconv calls <code>evt.boost(β)</code> (<code>Converter.cc</code> line 84). This is the passive kind: the
+particles receive B(\(-\vec\beta\)). With the preset θ<sub>h</sub> = +25 mrad, \(\vec\beta\) points to +x,
+so the momenta are pushed by
+12.5 mrad toward <b>−x</b>: the first flip. The rotation that follows is built to match it (the line carries the
+comment <code>// TODO back to -acos?</code>) and also turns toward −x: the second flip.</p>
+<figure>
+  <p class="fig-title">The momenta, step by step (top view)</p>
+  <svg viewBox="0 0 700 350" role="img" aria-label="Two rows of three stages. Row one, v0.2.1: head-on beams, after the boost both beams are tilted 12.5 mrad toward minus x, after the rotation the proton is at minus 25 mrad and the electron along minus z. Row two, PR 42: head-on, after the rotation the beam axis is turned by 12.5 mrad, after the boost the proton is at minus 25 mrad and the electron along minus z.">
+    <text x="20" y="22" class="d-text d-b">v0.2.1: boost first, then rotation. Preset +25 mrad, two flipped signs.</text>
+    <text x="20" y="192" class="d-text d-b">PR #42: rotation first, then boost. Preset −25 mrad, no flip.</text>
+    <line x1="30" y1="95" x2="190" y2="95" class="d-dot"/><line x1="270" y1="95" x2="430" y2="95" class="d-dot"/><line x1="510" y1="95" x2="670" y2="95" class="d-dot"/><line x1="30" y1="265" x2="190" y2="265" class="d-dot"/><line x1="270" y1="265" x2="430" y2="265" class="d-dot"/><line x1="510" y1="265" x2="670" y2="265" class="d-dot"/>
+    <text x="110" y="48" text-anchor="middle" class="d-small">head-on input</text><text x="350" y="48" text-anchor="middle" class="d-small">after the boost</text><text x="590" y="48" text-anchor="middle" class="d-small">after the rotation</text><text x="110" y="218" text-anchor="middle" class="d-small">head-on input</text><text x="350" y="218" text-anchor="middle" class="d-small">after the rotation</text><text x="590" y="218" text-anchor="middle" class="d-small">after the boost</text>
+    <line x1="207" y1="70" x2="252" y2="70" class="d-thin" marker-end="url(#mk-mu)"/><line x1="447" y1="70" x2="492" y2="70" class="d-thin" marker-end="url(#mk-mu)"/><line x1="207" y1="240" x2="252" y2="240" class="d-thin" marker-end="url(#mk-mu)"/><line x1="447" y1="240" x2="492" y2="240" class="d-thin" marker-end="url(#mk-mu)"/>
+    <line x1="110" y1="95" x2="190" y2="95" class="d-p" stroke-width="2.2" marker-end="url(#mk-p)"/><line x1="110" y1="95" x2="30" y2="95" class="d-e" stroke-width="2.2" marker-end="url(#mk-e)"/>
+    <line x1="350" y1="95" x2="428.5" y2="110.3" class="d-p" stroke-width="2.2" marker-end="url(#mk-p)"/><line x1="350" y1="95" x2="271.5" y2="110.3" class="d-e" stroke-width="2.2" marker-end="url(#mk-e)"/>
+    <line x1="590" y1="95" x2="664.2" y2="125" class="d-p" stroke-width="2.2" marker-end="url(#mk-p)"/><line x1="590" y1="95" x2="510" y2="95" class="d-e" stroke-width="2.2" marker-end="url(#mk-e)"/>
+    <text x="432" y="126" text-anchor="end" class="d-small t-p">p: −θ<tspan baseline-shift="sub" font-size="75%">c</tspan>/2</text><text x="272" y="126" class="d-small t-e">e: −θ<tspan baseline-shift="sub" font-size="75%">c</tspan>/2</text>
+    <text x="668" y="142" text-anchor="end" class="d-small t-p">p: −θ<tspan baseline-shift="sub" font-size="75%">c</tspan></text><text x="512" y="86" class="d-small t-e">e: on −z</text>
+    <text x="230" y="150" text-anchor="middle" class="d-small">both pushed toward −x</text><text x="470" y="150" text-anchor="middle" class="d-small">turned by θ<tspan baseline-shift="sub" font-size="75%">c</tspan>/2 toward −x</text>
+    <line x1="110" y1="265" x2="190" y2="265" class="d-p" stroke-width="2.2" marker-end="url(#mk-p)"/><line x1="110" y1="265" x2="30" y2="265" class="d-e" stroke-width="2.2" marker-end="url(#mk-e)"/>
+    <line x1="350" y1="265" x2="428.5" y2="280.3" class="d-p" stroke-width="2.2" marker-end="url(#mk-p)"/><line x1="350" y1="265" x2="271.5" y2="249.7" class="d-e" stroke-width="2.2" marker-end="url(#mk-e)"/>
+    <line x1="590" y1="265" x2="664.2" y2="295" class="d-p" stroke-width="2.2" marker-end="url(#mk-p)"/><line x1="590" y1="265" x2="510" y2="265" class="d-e" stroke-width="2.2" marker-end="url(#mk-e)"/>
+    <text x="432" y="296" text-anchor="end" class="d-small t-p">p: −θ<tspan baseline-shift="sub" font-size="75%">c</tspan>/2</text><text x="272" y="242" class="d-small t-e">e: still opposite to p</text>
+    <text x="668" y="312" text-anchor="end" class="d-small t-p">p: −θ<tspan baseline-shift="sub" font-size="75%">c</tspan></text><text x="512" y="256" class="d-small t-e">e: on −z</text>
+    <text x="230" y="322" text-anchor="middle" class="d-small">axis turned by θ<tspan baseline-shift="sub" font-size="75%">c</tspan>/2</text><text x="470" y="322" text-anchor="middle" class="d-small">both pushed toward −x, across the axis</text>
+    <text x="350" y="344" text-anchor="middle" class="d-small">p: proton, e: electron. θ<tspan baseline-shift="sub" font-size="75%">c</tspan> = 25 mrad, x up, z to the right. Both rows end alike.</text>
+  </svg>
+  <figcaption>In v0.2.1 two sign conventions each turn the result the wrong way, and together they give the right
+  beams from a preset of the wrong sign. The output is the configured geometry turned by 180° about z, which also
+  flips the vertical angle from −0.10 to +0.10 mrad.</figcaption>
+</figure>
+<h3>v0.2.1 transform against the required transform, piece by piece</h3>
+<p>"Needed" is the direct way: preset −25 mrad, active boost, rotation toward the proton side.</p>
+<div class="table-wrap"><table>
+  <tr><th>piece of the transform</th><th>v0.2.1 (preset +25 mrad)</th><th>needed (preset −25 mrad)</th><th>same?</th></tr>
+  <tr><td>sideways push of every momentum</td><td>\(\vec\beta\) points to +x, used passively: 12.5 mrad toward −x</td><td>\(\vec\beta\) points to −x, used actively: 12.5 mrad toward −x</td><td class="ok">yes</td></tr>
+  <tr><td>rotation about y</td><td>12.5 mrad, +z toward −x</td><td>12.5 mrad, +z toward −x</td><td class="ok">yes</td></tr>
+  <tr><td>vertical push and turn</td><td>proton ends at +0.10 mrad</td><td>proton ends at +0.10 mrad</td><td class="ok">yes</td></tr>
+  <tr><td>small push along the beams, θ<sub>c</sub>²/4 = 1.56 × 10⁻⁴</td><td>toward +z</td><td>toward −z</td><td class="bad">no</td></tr>
+</table></div>
+<p>Three of the four pieces are identical. That is why directions, divergences and crab kicks of v0.2.1 are right.</p>
+
+<h3>Beam energy shifts</h3>
+<p>Two effects add up for each beam:</p>
+<ul>
+  <li>The sideways push adds a little speed to every particle. Both beams gain θ<sub>c</sub>²/8 = 0.78 × 10⁻⁴ of their energy.</li>
+  <li>The push along +z goes with the proton (it flies toward +z) and against the electron. The proton gains
+    θ<sub>c</sub>²/4 = 1.56 × 10⁻⁴, the electron loses the same.</li>
+</ul>
+<figure>
+  <p class="fig-title">Relative change of the beam energy, in units of 10⁻⁴</p>
+  <svg viewBox="0 0 560 220" role="img" aria-label="Bar chart. v0.2.1: proton plus 2.34, electron minus 0.78. Signs fixed with boost before rotation: proton minus 0.78, electron plus 2.34. PR 42: both plus 0.78.">
+    <line x1="290" y1="14" x2="290" y2="206" class="d-axis"/>
+    <g class="d-small"><text x="290" y="218" text-anchor="middle">0</text></g>
+    <text x="14" y="42" class="d-text d-b">v0.2.1</text>
+    <rect x="290" y="26" width="140.4" height="14" class="f-p"/><text x="436" y="38" class="d-small t-p">proton +2.34</text>
+    <rect x="243.2" y="44" width="46.8" height="14" class="f-e"/><text x="237" y="56" text-anchor="end" class="d-small t-e">electron −0.78</text>
+    <text x="14" y="106" class="d-text d-b">signs fixed,</text><text x="14" y="122" class="d-text d-b">boost first</text>
+    <rect x="243.2" y="92" width="46.8" height="14" class="f-p"/><text x="237" y="104" text-anchor="end" class="d-small t-p">proton −0.78</text>
+    <rect x="290" y="110" width="140.4" height="14" class="f-e"/><text x="436" y="122" class="d-small t-e">electron +2.34</text>
+    <text x="14" y="174" class="d-text d-b">PR #42</text>
+    <rect x="290" y="158" width="46.8" height="14" class="f-p"/><text x="343" y="170" class="d-small t-p">proton +0.78</text>
+    <rect x="290" y="176" width="46.8" height="14" class="f-e"/><text x="343" y="188" class="d-small t-e">electron +0.78</text>
+  </svg>
+  <figcaption>In every case the two changes add up to θ<sub>c</sub>²/4 = 1.56 × 10⁻⁴: a Lorentz transform cannot change
+  the collision energy √s, so it only decides how the change is shared. PR #42 rotates first and then boosts exactly
+  across the beams. No push along the beams is left, and the beams share equally.</figcaption>
+</figure>
+
+<h2>8. Vertex positions in v0.2.1</h2>
+<h3>Decay vertices (PR #38)</h3>
+<p><code>GenEvent::boost</code> and abconv's rotation loop act on momenta only. Vertex positions stayed as in the
+head-on event. A Λ that flies forward got its momentum turned by 25 mrad, while the point where it decays stayed on
+the old line.</p>
+<div class="panels">
+  <figure><p class="fig-title">v0.2.1: decay vertex and Λ momentum</p>
+    <svg viewBox="0 0 400 210" role="img" aria-label="The Lambda momentum points 25 mrad away from the line from the interaction point to the decay vertex.">
+      <line x1="60" y1="70" x2="300" y2="70" class="d-ab" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <line x1="60" y1="70" x2="171" y2="115" class="d-ink" stroke-width="2.4" marker-end="url(#mk-ink)"/>
+      <line x1="300" y1="70" x2="352" y2="78" class="d-ink" stroke-width="1.5" marker-end="url(#mk-ink)"/><line x1="300" y1="70" x2="340" y2="102" class="d-ink" stroke-width="1.5" marker-end="url(#mk-ink)"/>
+      <circle cx="60" cy="70" r="4" class="mk-ink"/><circle cx="300" cy="70" r="5" class="mk-ab"/>
+      <path d="M150,70 A90,90 0 0 1 143.4,103.7" class="d-ab" stroke-width="1.3"/>
+      <text x="156" y="92" class="d-small t-ab">25 mrad</text>
+      <text x="56" y="56" class="d-small">IP</text><text x="300" y="56" text-anchor="middle" class="d-small t-ab">decay vertex: unmoved</text>
+      <text x="58" y="142" class="d-text">Λ momentum, moved</text>
+      <text x="344" y="122" text-anchor="end" class="d-small">decay products</text>
+    </svg>
+    <figcaption>Measured: 24.96 mrad between displacement and momentum (median, 11 924 decays).</figcaption></figure>
+  <figure><p class="fig-title">PR #38: decay vertex and Λ momentum</p>
+    <svg viewBox="0 0 400 210" role="img" aria-label="The decay vertex lies on the line of the Lambda momentum.">
+      <line x1="60" y1="70" x2="300" y2="167" class="d-fix" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <line x1="60" y1="70" x2="171" y2="115" class="d-ink" stroke-width="2.4" marker-end="url(#mk-ink)"/>
+      <line x1="300" y1="167" x2="352" y2="175" class="d-ink" stroke-width="1.5" marker-end="url(#mk-ink)"/><line x1="300" y1="167" x2="340" y2="199" class="d-ink" stroke-width="1.5" marker-end="url(#mk-ink)"/>
+      <circle cx="60" cy="70" r="4" class="mk-ink"/><circle cx="300" cy="167" r="5" class="mk-fix"/>
+      <text x="56" y="56" class="d-small">IP</text><text x="286" y="194" text-anchor="end" class="d-small t-fix">decay vertex, on the flight line</text>
+      <text x="180" y="104" class="d-text">Λ momentum</text>
+    </svg>
+    <figcaption>Measured: 0.000 mrad. Momenta and IP are byte-identical to v0.2.1.</figcaption></figure>
+</div>
+<p>A position has a time as well, and a boost mixes the two. So the input must carry correct vertex times: with all
+times set to 0, half of the error stays (12.6 mrad).</p>
+
+<h3>Interaction point construction (PR #42)</h3>
+<p>The IP is made by <code>generate_vertx_with_bunch_interaction()</code>, which is line for line eicBeamShape's. It
+works in two steps and takes the angle θ<sub>h</sub> straight from the preset. x′ and z′ are the axes of a frame
+turned by θ<sub>h</sub>/2 about y, so that z′ lies halfway between the two beams.</p>
+<div class="panels">
+  <figure><p class="fig-title">Step 1: in the frame where the bunches lie along z′</p>
+    <svg viewBox="0 0 400 236" role="img" aria-label="Bisector frame. The two beams cross the z prime axis at plus and minus half the crossing angle and both drift toward plus x prime. At time ct the bunches have drifted to x prime equal to sine of half the angle times ct. The collision is on the bunch line at z prime equal to z e plus z p over two.">
+      <line x1="24" y1="150" x2="384" y2="150" class="d-axis" marker-end="url(#mk-mu)"/><text x="392" y="168" text-anchor="end" class="d-small">z′</text>
+      <line x1="200" y1="222" x2="200" y2="20" class="d-axis" marker-end="url(#mk-mu)"/><text x="208" y="24" class="d-small">x′</text>
+      <line x1="52.7" y1="178.6" x2="347.3" y2="121.4" class="d-p" stroke-width="1.3" stroke-dasharray="2 4" marker-end="url(#mk-p)"/>
+      <line x1="347.3" y1="178.6" x2="52.7" y2="121.4" class="d-e" stroke-width="1.3" stroke-dasharray="2 4" marker-end="url(#mk-e)"/>
+      <ellipse cx="200" cy="110" rx="120" ry="7" class="f-ab"/>
+      <line x1="260" y1="150" x2="260" y2="110" class="d-thin" stroke-dasharray="3 3"/>
+      <circle cx="260" cy="110" r="5" class="mk-ink"/>
+      <text x="268" y="92" class="d-small">x′ = sin(θ<tspan baseline-shift="sub" font-size="75%">h</tspan>/2)·ct</text>
+      <text x="230" y="214" text-anchor="middle" class="d-small">z′ = (z<tspan baseline-shift="sub" font-size="75%">e</tspan> + z<tspan baseline-shift="sub" font-size="75%">p</tspan>)/2</text>
+      <line x1="200" y1="190" x2="257" y2="190" class="d-ink" stroke-width="1" marker-end="url(#mk-ink)"/><line x1="260" y1="150" x2="260" y2="194" class="d-thin" stroke-dasharray="3 3"/>
+      <text x="50" y="92" class="d-small t-ab">both bunches at time ct</text>
+      <text x="56" y="196" class="d-small t-p">protons</text><text x="344" y="196" text-anchor="end" class="d-small t-e">electrons</text>
+    </svg>
+    <figcaption>z′ is the line halfway between the beams. Both beams drift sideways together, so after the time ct
+    the bunches sit at x′ = sin(θ<sub>h</sub>/2)·ct. The collision is at z′ along them.</figcaption></figure>
+  <figure><p class="fig-title">Step 2: turned by θ<sub>h</sub>/2 into the detector frame</p>
+    <svg viewBox="0 0 400 236" role="img" aria-label="Detector frame. The picture of step 1 is turned by half the crossing angle so that the electron beam lies along minus z. The collision point gets x approximately half the angle times z plus ct.">
+      <line x1="24" y1="150" x2="384" y2="150" class="d-axis" marker-end="url(#mk-mu)"/><text x="392" y="168" text-anchor="end" class="d-small">z</text>
+      <line x1="200" y1="222" x2="200" y2="20" class="d-axis" marker-end="url(#mk-mu)"/><text x="208" y="24" class="d-small">x</text>
+      <g transform="rotate(-11 200 150)">
+        <line x1="52.7" y1="178.6" x2="347.3" y2="121.4" class="d-p" stroke-width="1.3" stroke-dasharray="2 4" marker-end="url(#mk-p)"/>
+        <line x1="347.3" y1="178.6" x2="52.7" y2="121.4" class="d-e" stroke-width="1.3" stroke-dasharray="2 4" marker-end="url(#mk-e)"/>
+        <ellipse cx="200" cy="110" rx="120" ry="7" class="f-ab"/>
+      </g>
+      <line x1="251.3" y1="150" x2="251.3" y2="99.2" class="d-thin" stroke-dasharray="3 3"/>
+      <circle cx="251.3" cy="99.2" r="5" class="mk-ink"/>
+      <text x="259" y="132" class="d-text">x ≈ (θ<tspan baseline-shift="sub" font-size="75%">h</tspan>/2)(z + ct)</text>
+      <text x="34" y="138" class="d-small t-e">electrons, now on −z</text>
+      <text x="384" y="60" text-anchor="end" class="d-small t-p">protons at θ<tspan baseline-shift="sub" font-size="75%">h</tspan> = +25 mrad</text>
+      <text x="60" y="210" class="d-small t-ab">bunches tilted by θ<tspan baseline-shift="sub" font-size="75%">h</tspan>/2</text>
+    </svg>
+    <figcaption>Drawn with the v0.2.1 preset θ<sub>h</sub> = +25 mrad: the IP moves toward +x when z + ct grows.</figcaption></figure>
+</div>
+\[
+x' = \sin\tfrac{\theta_h}{2}\; ct,\quad z' = \tfrac{z_e+z_p}{2}
+\quad\xrightarrow{\;\text{turn by }\theta_h/2\;}\quad
+x = x'\cos\tfrac{\theta_h}{2} + z'\sin\tfrac{\theta_h}{2} \;\approx\; \frac{\theta_h}{2}\,(z + ct) + \xi_x .
+\]
+<p>ξ<sub>x</sub> is the random position across the bunch width. eicBeamShape runs this with −0.025 and gets the
+−12.5 mrad of section 5. abconv v0.2.1 runs it with +25e-3 and gets <b>+12.5 mrad</b>: the drawing above is the
+mirror image, in x, of what the machine does.</p>
+<p>Why the momenta are right and the IP is not: the momenta went through the two flipped signs of section 7, which
+cancel. The IP goes through none of them. <code>shift_position_to()</code> places it exactly as computed here.
+PR #38 does not change it.</p>
+<div class="panels">
+  <figure><p class="fig-title">Before: v0.2.1 and PR #38</p><svg viewBox="0 0 420 268" role="img" aria-label="Before: the preset arrow points to plus 25 mrad, the protons leave at minus 25 mrad, the bunches are tilted toward plus x, away from the dotted line halfway between the beams.">
+      <line x1="20" y1="125" x2="402" y2="125" class="d-axis" marker-end="url(#mk-mu)"/>
+      <text x="410" y="143" text-anchor="end" class="d-small">+z</text>
+      <line x1="190" y1="214" x2="190" y2="16" class="d-axis" marker-end="url(#mk-mu)"/>
+      <text x="198" y="20" class="d-small">+x</text>
+      <ellipse cx="190" cy="125" rx="135" ry="9" class="f-ab" transform="rotate(-11 190 125)"/>
+      <line x1="190" y1="125" x2="376.6" y2="161.3" class="d-dot"/>
+      <line x1="190" y1="125" x2="319.8" y2="72.5" class="d-thin" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#mk-mu)"/>
+      <text x="326" y="66" text-anchor="end" class="d-small">preset: +25 mrad</text>
+      <text x="410" y="204" text-anchor="end" class="d-text">protons out: −25 mrad</text>
+      <line x1="190" y1="125" x2="319.8" y2="177.5" class="d-ink" stroke-width="2.2" marker-end="url(#mk-ink)"/>
+      <line x1="190" y1="125" x2="46" y2="125" class="d-ink" stroke-width="2.2" marker-end="url(#mk-ink)"/>
+      <text x="48" y="112" class="d-text">electrons out: −z</text>
+      <circle cx="190" cy="125" r="3.5" class="mk-ink"/>
+      <text x="14" y="242" class="d-small t-ab">bunches as the vertex code tilts them: +θ<tspan baseline-shift="sub" font-size="75%">c</tspan>/2</text>
+      <text x="14" y="260" class="d-small">dotted: where they should lie, halfway between the beams</text>
+    </svg>
+    <figcaption>The beams leave as for −25 mrad. The bunches that the vertex code places are tilted as for
+    +25 mrad. IP x = +(θ<sub>c</sub>/2)(z + ct).</figcaption></figure>
+  <figure><p class="fig-title">After: PR #42, same as Pythia8 + eicBeamShape</p><svg viewBox="0 0 420 268" role="img" aria-label="After: preset and protons at minus 25 mrad, the bunches lie on the dotted line halfway between the beams.">
+      <line x1="20" y1="125" x2="402" y2="125" class="d-axis" marker-end="url(#mk-mu)"/>
+      <text x="410" y="143" text-anchor="end" class="d-small">+z</text>
+      <line x1="190" y1="214" x2="190" y2="16" class="d-axis" marker-end="url(#mk-mu)"/>
+      <text x="198" y="20" class="d-small">+x</text>
+      <ellipse cx="190" cy="125" rx="135" ry="9" class="f-fix" transform="rotate(11 190 125)"/>
+      <line x1="190" y1="125" x2="376.6" y2="161.3" class="d-dot"/>
+      <text x="410" y="204" text-anchor="end" class="d-text">preset = protons out: −25 mrad</text>
+      <line x1="190" y1="125" x2="319.8" y2="177.5" class="d-ink" stroke-width="2.2" marker-end="url(#mk-ink)"/>
+      <line x1="190" y1="125" x2="46" y2="125" class="d-ink" stroke-width="2.2" marker-end="url(#mk-ink)"/>
+      <text x="48" y="146" class="d-text">electrons out: −z</text>
+      <circle cx="190" cy="125" r="3.5" class="mk-ink"/>
+      <text x="14" y="242" class="d-small t-fix">bunches as the vertex code tilts them: −θ<tspan baseline-shift="sub" font-size="75%">c</tspan>/2</text>
+      <text x="14" y="260" class="d-small">dotted: halfway between the beams. The bunches lie on it.</text>
+    </svg>
+    <figcaption>Preset, beams and bunches in one frame. IP x = −(θ<sub>c</sub>/2)(z + ct).</figcaption></figure>
+</div>
+<p class="meta">Top view. Angles drawn about 15 times larger than 25 mrad.</p>
+
+<h2>9. Measured beam angles, IP slopes and energy shifts</h2>
+<p>All abconv rows ran on the same head-on Pythia8 file and share abconv's random numbers (the seed is fixed), so
+their IP slopes share their noise. Pythia8's row has its own random numbers. The "signs fixed" row is the direct
+test of 2026-11-07 (v0.2.1 with <code>evt.boost(−β)</code>, <code>−acos</code> and presets θ<sub>h</sub> = −25e-3,
+θ<sub>v</sub> = −100e-6). PR #42
+reports the same IP slope, −12.29 ± 0.10 mrad.</p>
+<figure id="fig-profile">
+  <p class="fig-title">Mean IP x against the electron's bunch position z + ct</p>
+</figure>
+<div class="table-wrap"><table id="tab-rows"></table></div>
+<p>Negating the presets alone is no fix: the beams move to +25 mrad and the crab kicks flip, so the IP is again
+opposite to the beams.</p>
+
+<h2>10. Changes in PR #42</h2>
+<ul>
+  <li><b>One transform.</b> <code>Afterburner::crossing_transform</code> builds a rotation of +z onto the head-on
+    beam axis, then an active boost perpendicular to that axis (second row of the figure in section 7). No passive
+    boost, no <code>acos</code> with a chosen sign.</li>
+  <li><b>Momenta and vertices alike.</b> <code>Converter.cc</code> applies <code>boost * rotation</code> to every
+    momentum and to every vertex four-position. PR #38's separate vertex loop is absorbed.</li>
+  <li><b>Presets mean what they say.</b> <code>crossing_angle_hor</code> is the hadron beam's angle to +z in the
+    x-z plane, positive toward +x: −25e-3 at IP6 (40 presets), +35e-3 at IP8 (14 presets, before −35e-3).
+    <code>crossing_angle_ver</code> is its angle in the y-z plane, positive toward +y: it stays +100e-6, and now
+    means up. That is how the EIC beam-effects note gives it (a 100 µrad tilt that puts the hadron beam to higher
+    y) and how eicBeamShape sets it (<code>mXAngleY = +0.0001</code>).</li>
+  <li><b>The vertex code is not touched.</b> It reads −25e-3 and gives −12.5 mrad, as eicBeamShape does.</li>
+  <li><b>Beam energies.</b> The boost is perpendicular to both beams, so both energies grow by the same factor
+    γ ≈ 1 + θ<sub>c</sub>²/8 = 1 + 7.8 × 10⁻⁵. For nominal energies at the crossing, generate head-on at
+    E·cos(θ<sub>c</sub>/2).</li>
+  <li><b>Massive beams.</b> The boost is computed from the velocities |p|/E of the input beams, so a 100 GeV proton
+    leaves exactly along its direction.</li>
+  <li><b>README.</b> A coordinate-system section with the frame of section 2 and its sources, and the input
+    requirements.</li>
+</ul>
+<pre><code>// cpp/afterburner/Afterburner.cc: the hadron beam direction, straight from the presets
+CLHEP::Hep3Vector ideal_ion_dir(sin(hor), cos(hor) * sin(ver), cos(hor) * cos(ver));
+crossing_transform(real_ion_dir, real_electron_dir, v_ion, v_e, result.boost, result.rotation);
+
+// cpp/abconv/Converter.cc: the same transform for momenta and for vertex positions
+const CLHEP::HepLorentzRotation transform = ab_result.boost * ab_result.rotation;
+
+// cpp/afterburner/EicConfigurator.cc (IP6 presets) and the default in AfterburnerConfig.hh
+<span class="del">-    cfg.crossing_angle_hor = 25e-3;</span>
+<span class="add">+    cfg.crossing_angle_hor = -25e-3;</span></code></pre>
+
+<h3>Output of v0.2.1, PR #38 and PR #42</h3>
+<div class="table-wrap"><table>
+  <tr><th>quantity</th><th>v0.2.1</th><th>PR #38</th><th>PR #42</th></tr>
+  <tr><td>beam directions, divergences, crab kicks</td><td>ePIC</td><td>unchanged</td><td>unchanged</td></tr>
+  <tr><td>decay vertices against parent momentum</td><td>25 mrad off</td><td>aligned</td><td>aligned</td></tr>
+  <tr><td>IP x against z + ct</td><td>+12.7 mrad</td><td>+12.7 mrad</td><td>−12.3 mrad (ePIC: −12.5)</td></tr>
+  <tr><td>beam energy shift, proton / electron</td><td>+2.34e-4 / −0.78e-4</td><td>unchanged</td><td>+0.78e-4 / +0.78e-4</td></tr>
+  <tr><td>presets hor / ver, IP6 (IP8)</td><td>+25e-3 / +100e-6 (−35e-3 / 0)</td><td>unchanged</td><td>−25e-3 / +100e-6 (+35e-3 / 0)</td></tr>
+  <tr><td>meaning of the presets</td><td>opposite to the output</td><td>unchanged</td><td>the hadron beam's angles</td></tr>
+</table></div>
+<p>When PR #42 is merged, the output changes for a given random seed, and code that sets
+<code>crossing_angle_hor</code> itself must change the sign.</p>
+<p>How large is the IP error? 12.5 mrad × 7 mm ≈ 0.09 mm at 1σ of the electron bunch, against a luminous width of
+0.1 mm. Nothing in the kinematics depends on it. It matters for anything that uses the shape of the luminous region
+or the link between IP x and time, such as a collision time taken from the vertex.</p>
+
+<h2>11. Origin of the defects and the checks that missed them</h2>
+<p>abconv is a port of Fun4All's <code>PHHepMCGenHelper</code> (sPHENIX coresoftware), the code that put head-on
+events into the crossing frame for the EIC studies done in Fun4All. The port is older than the eic/afterburner
+repository, whose first commits are of 2021-08-26 and 08-30. Both defects of v0.2.1 came in with one commit of
+2021-09-06, which changed how the transform is applied. The checks of 2021 compared only
+quantities that this change leaves right.</p>
+
+<h3>Fun4All</h3>
+<ul>
+  <li><b>One transform for everything.</b> Fun4All builds T = B·R (section 1, Symbols) from the two beam directions
+    (<code>PHHepMCGenEventv1::get_LorentzRotation_EvtGen2Lab</code>, CLHEP: rotation first, then an active boost)
+    and <code>HepMCNodeReader</code> applies it to every momentum (line 480) and to every vertex four-position
+    (line 410).</li>
+  <li><b>The IP from the same directions.</b> Its <code>generate_vertx_with_bunch_interaction</code> places the
+    collision along the vectors of the two beams, so the IP turns with them.</li>
+  <li><b>Result.</b> Beams, decay vertices and IP always share one frame: Fun4All has neither defect. Run with its
+    own conventions (−acos, active boost, hadron configured at +25 mrad), the transform puts the hadron at
+    +25.000 mrad and the electron at 0.</li>
+  <li><b>Its frame.</b> Fun4All gives each beam a polar angle from +z and an azimuth φ. The sPHENIX macro
+    <code>Input::ApplyEICBeamParameter</code> sets the hadron at polar angle 25 mrad and φ = 0: toward +x, the
+    mirror image of ePIC. ECCE turned it to φ = π on 2021-07-06 (ECCE-EIC/macros 50b3588,
+    "flip crossing sign in HepMC event gen", with the far-forward detectors). Because one vector feeds everything,
+    that flip moved beams, IP and vertices together.</li>
+</ul>
+<p>abconv was started before that flip, from the Fun4All EIC setup as it was until July 2021: hadron at
+polar angle 25 mrad and φ = 0 ("25mrad x-ing as in EIC CDR"), divergences of 119/119 and 211/152 µrad, CDR bunch sizes. These
+are also the values the sPHENIX macro still has. ECCE's flip never reached abconv, which kept the +x frame.</p>
+
+<div class="table-wrap"><table>
+  <tr><th></th><th>Fun4All</th><th>abconv v0.2.1</th><th>PR #42</th></tr>
+  <tr><td>transform of momenta</td><td>one active T = B·R (CLHEP)</td><td>HepMC3 <code>GenEvent::boost(β)</code>
+    (passive) plus a rotation loop</td><td>one active T = B·R (CLHEP)</td></tr>
+  <tr><td>applied to vertices</td><td><span class="ok">yes</span>, every four-position</td>
+    <td><span class="bad">no</span></td><td><span class="ok">yes</span>, every four-position</td></tr>
+  <tr><td>rotation angle</td><td>−acos</td><td>+acos, "TODO back to -acos?"</td><td>solved for the beam axis</td></tr>
+  <tr><td>IP built from</td><td>the beam vectors</td><td>the preset angle (+25e-3)</td><td>the preset angle (−25e-3)</td></tr>
+  <tr><td>hadron direction set by the preset</td><td>+x (sPHENIX) or −x (ECCE)</td><td>+x</td><td>−x</td></tr>
+  <tr><td>hadron direction in the output</td><td>as set</td><td>−x</td><td>−x</td></tr>
+</table></div>
+
+<h3>Timeline in abconv</h3>
+<div class="table-wrap"><table>
+  <tr><th>date</th><th>commit</th><th>change</th></tr>
+  <tr><td>2021-08-30</td><td><a href="https://github.com/eic/afterburner/commit/00d5c48">00d5c48</a></td>
+    <td>First commit of the afterburner code in eic/afterburner, the port of <code>PHHepMCGenHelper</code> as it was
+    before July 2021: CLHEP <code>HepBoost</code>, rotation by −acos, as in Fun4All.</td></tr>
+  <tr><td>2021-09-06</td><td><a href="https://github.com/eic/afterburner/commit/d4423f1">d4423f1</a></td>
+    <td>"Working afterburner tests". The transform is now applied with HepMC3's <code>evt.boost(β)</code>, which is
+    passive (section 6) and moves momenta only, plus a rotation loop over momenta. With −acos this puts the electron at
+    −25 mrad and the hadron at 0. The rotation sign is flipped, <code>acos(...) // TODO back to -acos?</code>, and
+    both beams come out right, at −25 mrad: the two flips of section 7. The test sets the preset to +25e-3, φ = 0,
+    copied from the sPHENIX macro.</td></tr>
+  <tr><td>2021-09-14</td><td><a href="https://github.com/eic/afterburner/commit/25ef82d">25ef82d</a></td>
+    <td>Bunch-crossing IP, Fun4All's vector code fed with the configured (+x) directions. The IP goes through neither
+    flip, so it is tilted as for +25 mrad, opposite to the beams that come out.</td></tr>
+  <tr><td>2021-10-09 to 10-15</td><td><a href="https://github.com/eic/afterburner/commit/2ce8abe">2ce8abe</a>,
+    <a href="https://github.com/eic/afterburner/commit/4d0e5a4">4d0e5a4</a></td>
+    <td>v0.1.0: the IP code replaced by eicBeamShape's formula (section 8), fed with
+    <code>crossing_angle_hor</code> = +25e-3. Same tilt as before.</td></tr>
+  <tr><td>2021-10-17</td><td><a href="https://github.com/eic/afterburner/commit/19aa392">19aa392</a></td>
+    <td>Boost and rotation order swapped; crab sign flipped to match the output.</td></tr>
+  <tr><td>2021-12-10</td><td><a href="https://github.com/eic/afterburner/commit/de6f3fa">de6f3fa</a></td>
+    <td>IP8 presets set to −35e-3, so that the output shows +35 mrad after the same two flips.</td></tr>
+</table></div>
+<p class="note">One step caused both defects: Fun4All's single active transform of momenta and vertices was
+replaced by HepMC3's passive boost of momenta only. A sign in the rotation then made the momenta right again.
+Vertices got neither the transform nor that sign, so decay vertices stayed head-on and the IP stayed in the preset's
++x frame. The energy split of section 7 comes from the same step. The sign was noticed at the time: the TODO has
+been in the code since 2021-09-06, and the author recalls raising it at a beam-group meeting. The distributions
+compared with Pythia8 agreed, so it stayed.</p>
+
+<h3>Why the checks passed</h3>
+<ul>
+  <li><b>2021 validation</b> (README "Validation", <code>python/comparison.ipynb</code>; 41x5, 100x10, 275x18 against
+    Pythia8 + eicBeamShape). It compared η and φ of the final-state particles, the beam angles atan2(px, pz) and atan2(py, pz)
+    of hadron and lepton, and 1D histograms of IP x, z and t. All of these agree in v0.2.1. The momenta are right after
+    the two flips. A 1D histogram of IP x is a Gaussian centered at 0, the same after x → −x.</li>
+  <li><b>The histogram that shows it was filled and never compared.</b> abconv's <code>Histogrammer</code> fills
+    <code>vtxXvsTZSum</code>, IP x against t + z: the slope of section 5, mirrored. The notebook only printed its name
+    in the list of keys. The same holds for <code>vtxXvsZ</code> and <code>vtxXvsT</code>.</li>
+  <li><b>No decay vertex anywhere.</b> The <code>Histogrammer</code> reads the vertices of the two beam particles and
+    the final-state momenta. No 2021 plot holds a displaced vertex. PR #38 (Dmitry Kalinkin, October 2026) found that
+    defect.</li>
+  <li><b>Repository CI.</b> <code>.github/workflows/linux-eic-shell.yml</code> builds abconv, runs it on generated
+    events and checks that the two output files exist. <code>python/test_abconv.py</code> checks that
+    <code>abconv</code> prints its usage.</li>
+  <li><b>No EIC benchmark of abconv</b> until eic/generator_benchmarks #2 (2026-11-12), written after this finding.</li>
+  <li><b>Small in physics output.</b> The crossing term in IP x is about 0.09 mm at 1σ of the electron bunch, and it
+    shows only against z + ct, which reconstruction does not use. Against IP z alone the slope is 0.25 mrad. It
+    was found on 2026-11-07 by the beam validation of a machine-learning study, because a model there reads the vertex.</li>
+</ul>
+
+<h2>Sources</h2>
+<ul>
+  <li><a href="https://github.com/eic/afterburner/pull/38">eic/afterburner PR #38</a> (head 5c0b59f) and the review
+    posted there on 2026-11-07 (<code>beam-validation/pr38-comment.md</code>);
+    <a href="https://github.com/eic/afterburner/pull/42">PR #42</a> (branch <code>fix/ip6-frame</code>, head 6687699).</li>
+  <li>Frame: E.C. Aschenauer, D. Holmes, K. Hamdi, <i>Coordinate systems used in EIC</i> (2022),
+    <a href="https://doi.org/10.5281/zenodo.14267257">doi:10.5281/zenodo.14267257</a>, sec. 2; the EIC beam-effects
+    note, sec. 3.1.1; ePIC <code>compact/definitions.xml</code> (<code>CrossingAngle = -0.025*rad</code>).</li>
+  <li>Code of v0.2.1: <code>cpp/abconv/Converter.cc</code> (boost line 84, rotation loop 96-104);
+    <code>cpp/afterburner/Afterburner.cc</code> (vertex 54-113, beam directions 277, boost 323-328, rotation
+    379-382).</li>
+  <li>The direct test of the boost sign, the decay-vertex measurements and the numbers of section 9 (in
+    <code>docs/public/figure-data.js</code>): the author's validation runs of November 2026, kept outside this repository.</li>
+  <li>Fun4All (sPHENIX-Collaboration/coresoftware master, read 2026-11-22):
+    <a href="https://github.com/sPHENIX-Collaboration/coresoftware/blob/master/generators/phhepmc/PHHepMCGenHelper.cc"><code>generators/phhepmc/PHHepMCGenHelper.cc</code></a>
+    (bunch-crossing IP, boost, rotation by −acos),
+    <a href="https://github.com/sPHENIX-Collaboration/coresoftware/blob/master/generators/phhepmc/PHHepMCGenEventv1.cc"><code>PHHepMCGenEventv1.cc</code></a>
+    (T = B·R),
+    <a href="https://github.com/sPHENIX-Collaboration/coresoftware/blob/master/simulation/g4simulation/g4main/HepMCNodeReader.cc"><code>simulation/g4simulation/g4main/HepMCNodeReader.cc</code></a>
+    (T on vertices, line 410, and momenta, line 480). EIC macros:
+    <a href="https://github.com/sPHENIX-Collaboration/macros/blob/master/common/G4_Input.C">sPHENIX <code>common/G4_Input.C</code></a>
+    (φ = 0), <a href="https://github.com/ECCE-EIC/macros/commit/50b3588">ECCE-EIC/macros 50b3588</a> (φ = π,
+    2021-07-06).</li>
+  <li>abconv history: commits 00d5c48, d4423f1, 25ef82d, 2ce8abe, 4d0e5a4, 19aa392, de6f3fa of eic/afterburner;
+    2021 validation in <code>README.md</code> and <code>python/comparison.ipynb</code> at 5f2a664. CLHEP
+    <code>LorentzRotation.h</code>: "supply B and R: T = B R".</li>
+</ul>
+
+</main>
+<script>
+(function () {
+  const D = window.FIGURE_DATA, R = D.rows;
+  document.getElementById("n-events").textContent = D.n_events.toLocaleString("en-US");
+  const f = (v, d = 2) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(d);
+  const sci = (v) => (v >= 0 ? "+" : "−") + (Math.abs(v) * 1e4).toFixed(2) + "e-4";
+
+  const tiles = [
+    ["proton angle, abconv / Pythia8", `${f(R.abconv.proton_h_mrad, 1)} / ${f(R.pythia8.proton_h_mrad, 1)} mrad`, "beams agree"],
+    ["IP x vs z + ct, abconv / Pythia8", `${f(R.abconv.ip_slope_mrad)} / ${f(R.pythia8.ip_slope_mrad)} mrad`, "opposite sign"],
+    ["IP x vs z + ct, signs fixed", `${f(R.rootfix.ip_slope_mrad)} mrad`, `beams at ${f(R.rootfix.proton_h_mrad, 1)} mrad; PR #42 the same`],
+  ];
+  document.getElementById("tiles").innerHTML = tiles.map(([l, v, s]) =>
+    `<div class="tile"><div class="label">${l}</div><div class="value">${v}</div><div class="sub">${s}</div></div>`).join("");
+
+  const names = { pythia8: ["Pythia8 + eicBeamShape (−0.025)", "--c-ref"], abconv: ["abconv v0.2.1", "--c-ab"],
+                  flip: ["presets negated only", "--c-flip"], rootfix: ["signs fixed (direct test)", "--c-fix"] };
+  const rows = Object.keys(names).map((k) => {
+    const r = R[k];
+    return `<tr><td><span class="swatch" style="background:var(${names[k][1]})"></span>${names[k][0]}</td>
+      <td class="num">${f(r.proton_h_mrad, 2)}</td><td class="num">${f(r.proton_v_mrad, 3)}</td>
+      <td class="num">${f(r.ip_slope_mrad)} ± ${r.ip_slope_err.toFixed(2)}</td>
+      <td class="num">${f(r.crab_urad_per_mm)} ± ${r.crab_err.toFixed(2)}</td>
+      <td class="num">${sci(r.dE_p)}</td><td class="num">${sci(r.dE_e)}</td></tr>`;
+  }).join("");
+  document.getElementById("tab-rows").innerHTML =
+    `<tr><th>sample</th><th class="num">proton h [mrad]</th><th class="num">proton v [mrad]</th>
+     <th class="num">IP x vs z + ct [mrad]</th><th class="num">proton crab [µrad/mm]</th>
+     <th class="num">ΔE/E proton</th><th class="num">ΔE/E electron</th></tr>` + rows;
+
+  const P = D.profiles, prof = (k) => P[k].ip_x_um_vs_e_mm;
+  const series = [
+    { key: "pythia8", marker: "circle", label: "Pythia8", labelDy: 10, width: 3.5 },
+    { key: "abconv", marker: "square", label: "abconv v0.2.1" },
+    { key: "rootfix", marker: "triangle", fill: "none", dash: "5 3", label: "signs fixed", labelDy: -8 },
+  ].map((s) => ({ ...s, name: names[s.key][0], color: names[s.key][1], ...prof(s.key) }));
+  window.profileChart(document.getElementById("fig-profile"), {
+    series, xd: [-20, 20], yd: [-300, 300], xLabel: "z + ct: electron position in its bunch [mm]",
+    yLabel: "mean IP x [µm]", xName: "z + ct", xUnit: "mm", yUnit: "µm",
+    aria: "Mean IP x rises with z + ct in abconv v0.2.1 and falls in Pythia8 and with the signs fixed, which lie on top of each other.",
+  });
+  const cap = document.createElement("figcaption");
+  cap.textContent = `Slopes: abconv ${f(R.abconv.ip_slope_mrad)}, Pythia8 ${f(R.pythia8.ip_slope_mrad)}, signs fixed ${f(R.rootfix.ip_slope_mrad)} mrad. Bins of 3 mm; error bars are the error of the mean.`;
+  document.getElementById("fig-profile").appendChild(cap);
+})();
+document.addEventListener("DOMContentLoaded", () => {
+  const go = () => window.renderMathInElement && renderMathInElement(document.body, {
+    delimiters: [{ left: "\\[", right: "\\]", display: true }, { left: "\\(", right: "\\)", display: false }], throwOnError: false });
+  if (window.renderMathInElement) go(); else window.addEventListener("load", go);
+});
+</script>
