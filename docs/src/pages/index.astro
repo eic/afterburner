@@ -1,0 +1,30 @@
+---
+import Page from '../layouts/Page.astro';
+import { pages } from '../site.js';
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+<Page title="Documentation" description="Documentation of the EIC afterburner: what beam effects are, how abconv adds them to generated events, and what the 2026 fixes change.">
+  <main>
+    <h1>afterburner documentation</h1>
+    <p class="lead">An event generator computes a collision of two perfect beams that meet head-on. At the EIC the beams
+    cross at an angle, vary a little in direction and energy, and collide somewhere inside long bunches. The afterburner
+    <code>abconv</code> adds these beam effects to generated events before the detector simulation.</p>
+    <p>These pages explain the beam effects, the code that adds them, and the problems found in 2026 with the changes
+    that fix them.</p>
+
+    <ul class="page-list">
+      {pages.map((p) => (
+        <li>
+          <a href={`${base}${p.slug}/`}>{p.title}</a>
+          <p>{p.description}</p>
+          <p class="who">{p.reader}</p>
+        </li>
+      ))}
+    </ul>
+
+    <h2>Using abconv</h2>
+    <p>How to build and run abconv, its options and its beam presets are described in the
+    <a href="https://github.com/eic/afterburner#readme">README of the repository</a>.</p>
+  </main>
+</Page>
