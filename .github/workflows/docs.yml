@@ -34,7 +34,7 @@ jobs:
           BASE: /${{ github.event.repository.name }}
 
   deploy:
-    if: github.event_name != 'pull_request'
+    #if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     # one deployment at a time; a running deployment is allowed to finish
