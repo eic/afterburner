@@ -46,5 +46,8 @@ add_subdirectory(afterburner)
 add_subdirectory(abconv)
 add_subdirectory(benchmark)
 
-# Testing
-enable_testing()
+# Testing: 'ctest --test-dir <build directory>' after the build. -DBUILD_TESTING=OFF leaves the tests out
+include(CTest)
+if(BUILD_TESTING)
+    add_subdirectory(tests)
+endif()
