@@ -41,6 +41,27 @@ cmake --build build
 cmake --install build
 ```
 
+### Tests
+
+The build also makes the tests in `cpp/tests`. Run them with:
+
+```bash
+ctest --test-dir build --output-on-failure
+```
+
+The tests write 200 head-on events, 18 GeV electrons on 275 GeV protons, run `abconv` on them and check its output:
+
+| test | what it checks |
+|---|---|
+| `abconv_help`, `abconv_no_input` | `--help` works; a call without an input file ends with an error |
+| `abconv_beam_effects` | the proton beam leaves at -25 mrad horizontally and +0.1 mrad vertically and the electron beam along -z; the collision points are spread in z and time as the bunch lengths say; every event got one Lorentz transformation (masses and products of four-momenta are kept) |
+| `abconv_ab_off` | `--ab-off` copies the events unchanged |
+| `abconv_seed_same`, `abconv_seed_differ` | one `--seed` gives the same file byte for byte and is stored in the run info; two seeds give different collision points and beams |
+| `abconv_seed_drawn` | without `--seed` two runs differ, and `--seed` with the stored value repeats a run |
+| `abconv_default_output` | the default ROOT tree output holds the same events as the HepMC3 text output (only with `HEPMC3_ROOTIO`) |
+
+`cmake -DBUILD_TESTING=OFF` leaves the tests out of the build.
+
 **Preinstalled versions** are available in [ePIC containers](https://eic.github.io/tutorial-setting-up-environment/02-eic-shell/index.html). 
 
 

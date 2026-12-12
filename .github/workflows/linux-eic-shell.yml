@@ -38,6 +38,7 @@ jobs:
               ccache --zero-stats
               cmake -B build -S ./cpp/ -DCMAKE_INSTALL_PREFIX=install -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
               cmake --build build -j $(getconf _NPROCESSORS_ONLN) --target install
+              ctest --test-dir build --output-on-failure
               ccache --show-stats
 
         - name: Run test
