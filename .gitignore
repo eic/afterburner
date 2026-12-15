@@ -9,3 +9,5 @@ python/.ipynb_checkpoints/
 
 build/
 *.root
+
+docs/node_modules/

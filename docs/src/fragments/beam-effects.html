@@ -1,0 +1,794 @@
+<style>
+.short { background: var(--note-bg); border-radius: 12px; padding: 14px 18px; margin: 1.2em 0 1.6em; }
+.short h2 { border: 0; margin: 0 0 6px; padding: 0; font-size: 1.1rem; }
+.short ul { margin: 0.2em 0; padding-left: 1.2em; }
+.short li { margin: 0.25em 0; }
+.prob { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 4px 18px 12px; margin: 1.6em 0; min-width: 0; }
+.prob > h3 { margin: 12px 0 2px; font-size: 1.12rem; }
+.prob .tag { font-size: 0.86rem; color: var(--muted); margin: 0 0 8px; }
+.prob .one { font-size: 1.02rem; font-weight: 500; color: var(--ink); margin: 6px 0 8px; padding-left: 12px; border-left: 3px solid var(--rule); }
+.prob h4 { margin: 12px 0 2px; font-size: 0.95rem; color: var(--ink-2); }
+.prob p { margin: 0.3em 0 0.5em; }
+.prob figure { margin: 10px 0; }
+.pill { display: inline-block; font-size: 0.78rem; font-weight: 600; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--rule); margin-left: 6px; vertical-align: 2px; white-space: nowrap; }
+.pill.merged { color: var(--c-fix); border-color: var(--c-fix); }
+.pill.open { color: var(--c-ref); border-color: var(--c-ref); }
+.pill.local { color: var(--muted); }
+.matters { display: inline-block; font-weight: 600; }
+.matters.no { color: var(--c-fix); } .matters.some { color: var(--c-ab); }
+.detail { border-top: 1px dashed var(--rule); margin-top: 12px; padding-top: 4px; }
+.detail p { margin: 0.5em 0 0.7em; }
+.check { counter-reset: q; list-style: none; padding-left: 0; }
+.check > li { position: relative; padding: 8px 0 8px 2.2em; border-bottom: 1px solid var(--rule); }
+.check > li::before { counter-increment: q; content: counter(q); position: absolute; left: 0; top: 8px; width: 1.5em; height: 1.5em; border-radius: 50%; background: var(--note-bg); color: var(--ink-2); font-size: 0.85rem; font-weight: 600; text-align: center; line-height: 1.5em; }
+.boost-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 4px 0 8px; font-size: 0.92rem; }
+.boost-ctl label { display: inline-flex; align-items: center; gap: 8px; }
+.boost-ctl input[type=range] { width: 220px; max-width: 60vw; }
+.boost-read { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px 16px; font-size: 0.9rem; font-variant-numeric: tabular-nums; margin-top: 6px; }
+.boost-read b { font-weight: 600; }
+.katex-display, .katex-display math { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+input:focus-visible { outline: 2px solid var(--c-ref); outline-offset: 2px; }
+.f-ok { fill: var(--c-fix); } .f-bad { fill: var(--c-ab); }
+.dotf-ab { fill: var(--surface); stroke: var(--c-ab); stroke-width: 1.4; } .dotf-fix { fill: var(--surface); stroke: var(--c-fix); stroke-width: 1.4; }
+main a { overflow-wrap: anywhere; }
+table.names td:nth-child(2) { min-width: 15em; } table.names td:nth-child(n+3) { min-width: 11em; }
+@media (max-width: 560px) { figure { overflow-x: auto; } figure > svg { min-width: 520px; } dl.vars { grid-template-columns: 1fr; gap: 2px 0; } dl.vars dt { white-space: normal; margin-top: 8px; } }
+</style>
+<main>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="mk-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-ink"/></marker><marker id="mk-mu" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-mu"/></marker><marker id="mk-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-p"/></marker><marker id="mk-e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-e"/></marker><marker id="mk-fix" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-fix"/></marker><marker id="mk-ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-ab"/></marker>
+</defs></svg>
+
+<h1>Beam effects in EIC simulation, explained from the start</h1>
+<p class="lead">How the EIC beams differ from the perfect beams of an event generator, how simulation adds that
+difference with a Lorentz boost, which mistakes were found in that step in November 2026, what each fix does, and
+whether the samples you already use are affected. No prior knowledge of accelerators is assumed.</p>
+<p class="meta">Written 2026-11-22. Example numbers are for 10 GeV electrons on 100 GeV protons ("10x100") unless
+stated. The detailed technical account of one of the problems, with drawings of every step, is the companion page
+<a href="../crossing-frame/">abconv crossing frame</a>.</p>
+
+<div class="short">
+<h2>The short version</h2>
+<ul>
+  <li>Simulated EIC events go through a step that adds "beam effects": the beams cross at an angle, wobble a little
+    in direction and energy, and collide somewhere inside long particle bunches.</li>
+  <li>For most generators this step is a program called <code>abconv</code>. In 2026 it was compared in detail with
+    the same step inside Pythia8. The main features were right: beam directions, their spread and the size of the
+    collision region in x, z and time agree within 1 %.</li>
+  <li>Four real mistakes were found in abconv: every file used the same random numbers; the collision point was
+    mirrored in one correlation; decay points of unstable particles were left behind when the event was turned;
+    the beam energies shifted unequally. A few tiny ones were found too.</li>
+  <li>On 22 November 2026 the random-number fix was merged, and the fixes for the other three were waiting for
+    review as pull requests.</li>
+  <li>For most physics analyses, existing samples are fine. Machine-learning studies that mix files, and studies of
+    the collision time from the vertex, should check section 5.</li>
+</ul>
+</div>
+
+<h2>1. Why a simulation needs beam effects</h2>
+<p>An event generator (Pythia8, BeAGLE, EpIC, ...) computes one collision at a time between two perfect beams: the
+proton flies exactly along the +z axis, the electron exactly along −z, both with exactly the nominal energy, and
+they meet at the origin at time zero. We call that a <b>head-on event</b>.</p>
+<p>A real collider is less tidy. Particles travel in <b>bunches</b>, packets a few centimetres long and thinner
+than a hair. Inside a bunch the particles do not all fly in the same direction or with the same energy. And at the
+EIC the two beams do not even meet head-on: they cross at an angle. The simulation has to add all of this to every
+event, otherwise the detector sees collisions that can never happen.</p>
+
+<figure>
+<p class="fig-title">Two bunches crossing at the interaction point (angles exaggerated)</p>
+<svg viewBox="0 0 640 220" role="img" aria-label="A long proton bunch coming from the left and a short electron bunch coming from the right cross at an angle; both are tilted by crab cavities so they overlap; the collision can happen anywhere in the overlap.">
+  <line x1="20" y1="110" x2="620" y2="110" class="d-dot"/>
+  <text x="616" y="102" text-anchor="end" class="d-small">z</text>
+  <g transform="rotate(-9 320 110)">
+    <ellipse cx="250" cy="110" rx="120" ry="14" class="f-p" transform="rotate(4.5 250 110)"/>
+    <line x1="40" y1="110" x2="300" y2="110" class="d-p" stroke-width="2" marker-end="url(#mk-p)"/>
+  </g>
+  <ellipse cx="395" cy="110" rx="34" ry="12" class="f-e" transform="rotate(-4.5 395 110)"/>
+  <line x1="600" y1="110" x2="440" y2="110" class="d-e" stroke-width="2" marker-end="url(#mk-e)"/>
+  <circle cx="330" cy="112" r="5" class="dot-p"/>
+  <circle cx="352" cy="108" r="5" class="dot-e"/>
+  <text x="60" y="165" class="t-p d-b" font-size="13">proton bunch, about 7 cm long</text>
+  <text x="600" y="150" text-anchor="end" class="t-e d-b" font-size="13">electron bunch, about 0.7 cm</text>
+  <text x="320" y="200" text-anchor="middle" class="d-small">the proton beam comes in at 25 mrad (1.4°) to the electron beam; drawn about 6 times larger</text>
+  <text x="345" y="88" text-anchor="middle" class="d-small">collision point</text>
+</svg>
+<figcaption>Each event, one proton and one electron from the two bunches collide. Where they meet changes from
+event to event: up to several centimetres along z, a fraction of a millimetre sideways, and about 0.1 ns
+earlier or later than the bunch centres cross.</figcaption>
+</figure>
+
+<p>The EIC beam-effects note (Adam et al., 2021) lists five effects. The sizes are for 10x100 with the
+"high divergence" machine settings. The last two columns say how each quantity is named in the note and on the
+companion pages <a href="../crossing-frame/">abconv crossing frame</a> and <a href="../line-by-line/">Beam Effects Line by Line</a>, with
+the abconv setting in code type, so that you can find the same thing again there:</p>
+<div class="table-wrap"><table class="names">
+<tr><th>effect</th><th>in plain words</th><th>how big</th><th>name in the note</th><th>name on the other pages</th></tr>
+<tr><td>crossing angle</td><td>The beams meet at an angle so each can leave through its own magnets. In the ePIC
+  coordinates the electron beam runs along −z and the proton beam points 25 mrad toward −x.</td><td>25 mrad = 1.4°</td>
+  <td>θ<sub>CA</sub> in the text (sections 2 and 3.2.1); θ<sub>c</sub>, "full crossing angle", in tables 1 and 2 and
+  equation 11</td>
+  <td>θ<sub>c</sub> on all pages. The crossing-frame page also writes θ<sub>h</sub> and θ<sub>v</sub> for abconv's
+  settings <code>crossing_angle_hor</code> and <code>crossing_angle_ver</code>.</td></tr>
+<tr><td>divergence</td><td>Particles in one bunch fly in slightly different directions, like water drops from a
+  hose.</td><td>about 0.2 mrad (proton), 0.1-0.15 mrad (electron)</td>
+  <td>θ<sub>BD</sub>, "angular beam divergence", with the rms σ<sub>θBD</sub> = √(ε<sub>n</sub>/(β*γ))</td>
+  <td>σ′<sub>h</sub>, σ′<sub>v</sub> for the rms (<code>divergence_hor</code>, <code>divergence_ver</code>);
+  φ<sub>h</sub>, φ<sub>v</sub> for the angles drawn in one event</td></tr>
+<tr><td>energy spread</td><td>Particles in one bunch have slightly different energies.</td>
+  <td>about 0.1 % (97 MeV for a 100 GeV proton, 6 MeV for a 10 GeV electron)</td>
+  <td>"RMS Δp/p" (values from the EIC design report); σ<sub>RMS</sub> and P<sub>z</sub><sup>smear</sup> in section 2</td>
+  <td>no symbol: "energy spread". abconv has no setting for it (problem F); in eicBeamShape it is
+  <code>sigmaPzA</code> and <code>sigmaPzB</code>.</td></tr>
+<tr><td>bunch size</td><td>The bunches have a length and a width, so the collision point moves around.</td>
+  <td>3.5 cm along z, 0.13 mm in x, 0.009 mm in y, 0.12 ns in time</td>
+  <td>"RMS bunch length"; transverse beam size σ<sub>x,y</sub> = √(β*ε); overlap width
+  σ<sub>e</sub>σ<sub>p</sub>/√(σ<sub>e</sub>² + σ<sub>p</sub>²); z<sup>Had</sup>, z<sup>Lep</sup> for the places of
+  the two colliding particles (section 3.1)</td>
+  <td>σ<sub>p</sub>, σ<sub>e</sub> for the bunch lengths (<code>rms_bunch_length</code>); z<sub>p</sub>,
+  z<sub>e</sub> for the places of the two particles; σ<sub>x</sub>, σ<sub>y</sub> for the overlap widths, built from
+  <code>beta_star_*</code> and <code>rms_emittance_*</code>; ξ<sub>x</sub> on the crossing-frame page for the random
+  part of x</td></tr>
+<tr><td>crab crossing</td><td>Special cavities ("crab cavities") tilt each bunch sideways so that the two bunches
+  still overlap completely despite the angle, like two people turning their shoulders to pass in a corridor. As a
+  result, the sideways position of the collision depends on where in its bunch the electron was.</td>
+  <td>about 0.09 mm sideways for an electron 7 mm from its bunch centre</td>
+  <td>β<sub>crab</sub> (tables 1 and 2); the kick angle δ = (θ<sub>c</sub>/2)·z/√(β<sub>crab</sub>β*), equation 11</td>
+  <td>the crab slope κ = (θ<sub>c</sub>/2)/√(β<sub>crab</sub>β*), so that δ = κz (<code>beta_crab_hor</code>); the
+  collision's x follows z + ct, the electron's place z<sub>e</sub></td></tr>
+</table></div>
+
+<p>Two programs add these effects. Pythia8 can do it itself while generating, with a plug-in called
+<b>eicBeamShape</b>. Every other generator writes head-on events, and a separate program, the <b>afterburner</b>
+<code>abconv</code>, adds the effects afterwards. Then the detector simulation (npsim, which uses DD4hep and
+Geant4) tracks the particles through ePIC, and EICrecon reconstructs them.</p>
+
+<figure>
+<p class="fig-title">Where the beam effects enter the simulation chain</p>
+<svg viewBox="0 0 820 240" role="img" aria-label="Two routes from generator to detector simulation: Pythia8 with eicBeamShape writes events with beam effects directly; any other generator writes head-on events that abconv transforms. Both feed npsim and EICrecon.">
+  <g font-size="13">
+    <text x="95" y="20" text-anchor="middle" class="d-small">inclusive DIS samples</text>
+    <rect x="10" y="30" width="170" height="54" rx="8" class="f-p"/>
+    <text x="95" y="53" text-anchor="middle" class="d-text">Pythia8</text>
+    <text x="95" y="71" text-anchor="middle" class="d-small">+ eicBeamShape</text>
+    <rect x="10" y="150" width="170" height="54" rx="8" class="f-e"/>
+    <text x="95" y="173" text-anchor="middle" class="d-text">other generators</text>
+    <text x="95" y="191" text-anchor="middle" class="d-small">BeAGLE, EpIC, Sartre, ...</text>
+    <rect x="290" y="150" width="160" height="54" rx="8" class="f-fix"/>
+    <text x="370" y="173" text-anchor="middle" class="d-text">abconv</text>
+    <text x="370" y="191" text-anchor="middle" class="d-small">the afterburner</text>
+    <rect x="530" y="90" width="130" height="54" rx="8" fill="none" stroke="currentColor"/>
+    <text x="595" y="113" text-anchor="middle" class="d-text">npsim</text>
+    <text x="595" y="131" text-anchor="middle" class="d-small">Geant4: detector</text>
+    <rect x="700" y="90" width="110" height="54" rx="8" fill="none" stroke="currentColor"/>
+    <text x="755" y="113" text-anchor="middle" class="d-text">EICrecon</text>
+    <text x="755" y="131" text-anchor="middle" class="d-small">reconstruction</text>
+    <path d="M180,57 C360,57 430,100 528,112" class="d-ink" marker-end="url(#mk-ink)"/>
+    <text x="345" y="48" text-anchor="middle" class="d-small">events with beam effects</text>
+    <path d="M180,177 L288,177" class="d-ink" marker-end="url(#mk-ink)"/>
+    <text x="234" y="168" text-anchor="middle" class="d-small">head-on</text>
+    <path d="M450,177 C490,177 500,130 528,124" class="d-ink" marker-end="url(#mk-ink)"/>
+    <text x="500" y="222" text-anchor="middle" class="d-small">with beam effects</text>
+    <path d="M660,117 L698,117" class="d-ink" marker-end="url(#mk-ink)"/>
+  </g>
+</svg>
+<figcaption>Two routes into the detector simulation. Most problems on this page were in abconv, the lower route.</figcaption>
+</figure>
+
+<h2>2. Turning a head-on event into a crossing: the Lorentz boost</h2>
+<p>abconv has to take a finished head-on event and make it look as if the beams had crossed at 25 mrad. It cannot
+simply turn the event, and the reason is the key to everything below.</p>
+
+<h3>Turning is not enough</h3>
+<p>In a head-on event the two beams point in exactly opposite directions. If you rotate the whole event, both beams
+turn together and still point in opposite directions: the angle between them stays 180°. Rotating can never make
+them cross at an angle.</p>
+<p>What does work is to look at the event from a frame that moves sideways. Picture two cars driving straight at
+each other on a road, filmed from a train that crosses the road. In the train's picture both cars also drift
+sideways, so their paths are no longer one straight line: they meet at an angle. Changing to a moving frame like
+this is called a <b>Lorentz boost</b>. Try it:</p>
+
+<figure>
+<p class="fig-title">A sideways boost turns a head-on collision into a crossing</p>
+<div class="boost-ctl">
+  <label for="beta">boost speed β <input type="range" id="beta" min="0" max="0.6" step="0.005" value="0.25"></label>
+  <span id="beta-val"></span>
+  <label><input type="radio" name="conv" id="conv-active" value="active" checked> push the event toward +x</label>
+  <label><input type="radio" name="conv" id="conv-passive" value="passive"> move the observer toward +x</label>
+</div>
+<svg id="boost-svg" viewBox="0 0 640 300" role="img" aria-label="Proton and electron beams meeting at a point. With a boost along x both beams lean toward the boost direction by the angle alpha, so they cross at two alpha."></svg>
+<div class="boost-read" id="boost-read"></div>
+<figcaption>Proton (blue) moving along +z, electron (orange) along −z, x pointing up. β is the boost speed as a
+fraction of the speed of light. Pushing the event toward +x gives every particle a little extra momentum along +x,
+so both beams lean the same way by an angle α and cross at 2α. Moving the observer toward +x instead makes them
+lean the other way. The EIC needs only β = 0.0125, far too small to see here.</figcaption>
+</figure>
+
+<h3>The formulas</h3>
+<p>A boost with speed β along x mixes energy with momentum, and time with position. With γ = 1/√(1 − β²)
+(γ is 1 at rest and grows with speed):</p>
+\[
+\begin{gathered} E' = \gamma\,(E + \beta\,p_x), \qquad p_x' = \gamma\,(p_x + \beta\,E), \\
+t' = \gamma\,(t + \beta\,x), \qquad x' = \gamma\,(x + \beta\,t). \end{gathered}
+\]
+<p>The other components (p<sub>y</sub>, p<sub>z</sub>, y, z) do not change. Notice that momentum (E, p) and the
+position of a point in space and time (t, x) obey the same rule. Both are <b>four-vectors</b>, and a correct boost
+must be applied to both. Keep this in mind for problem C.</p>
+
+<h3>How big the boost is at the EIC</h3>
+<p>Each beam has to lean by half the crossing angle, 12.5 mrad. A particle moving at nearly the speed of light leans
+by α with tan α ≈ γβ, so the boost speed is β ≈ 0.0125, about 3750 km/s. For that speed γ = 1.000078. After the
+boost, a rotation turns the whole event so that the electron flies along −z and the proton at −25 mrad.</p>
+
+<h3>What the boost keeps and what it changes</h3>
+<ul>
+  <li><b>It keeps the physics.</b> Masses, the collision energy √s and the DIS variables x, Q² and y are the same in
+    every frame. A boost changes the point of view, and the collision itself is unchanged.</li>
+  <li><b>It changes lab energies and directions.</b> Both beams gain the factor γ: 0.0078 % more energy, 7.8 MeV
+    for a 100 GeV proton. That is expected and correct; to end with exactly the nominal energies, the generator can
+    start slightly lower, at E·cos(12.5 mrad).</li>
+  <li><b>It cannot add energy spread.</b> Every event keeps its own collision energy, so the spread in beam energies
+    has to come from the generator.</li>
+</ul>
+
+<h3>The sign trap</h3>
+<p>"Push the event toward +x" and "move the observer toward +x" sound alike but give opposite results (try both
+buttons above). Two libraries used in abconv use opposite conventions: HepMC3's <code>GenEvent::boost</code> moves
+the observer, CLHEP's <code>HepBoost</code> pushes the event. abconv mixed the two and then flipped the sign of its
+rotation to get the beams right again. The beams came out right, but two other things did not follow: problems B
+and C below.</p>
+
+<h2>3. The problems that were found</h2>
+<p>Each problem below says what was wrong, shows a picture, says what the fix does and whether existing samples
+are affected. Each ends with the technical detail: the code and the measured numbers.</p>
+
+<div class="prob" id="prob-a">
+<h3>A. Every file used the same random numbers<span class="pill merged">fixed, merged 18 Nov 2026</span></h3>
+<p class="tag">abconv, all versions until now. Fix: <a href="https://github.com/eic/afterburner/pull/41">eic/afterburner #41</a>
+(issue <a href="https://github.com/eic/afterburner/issues/40">#40</a>)</p>
+<p class="one">abconv picks the collision point and the beam wobble of each event with a random-number generator,
+and it always started that generator from the same number. So event 1 of every file got the same collision point,
+event 2 of every file got the same one, and so on.</p>
+<figure>
+<svg viewBox="0 0 640 170" role="img" aria-label="Left: before the fix, file A and file B have their eight collision points at identical positions, event by event. Right: after the fix the two files have unrelated, unevenly spaced positions.">
+  <g font-size="12">
+    <text x="160" y="16" text-anchor="middle" class="d-text d-b">before: same seed every run</text>
+    <text x="480" y="16" text-anchor="middle" class="d-text d-b">after: a new seed every run</text>
+    <text x="10" y="64" class="d-small">file A</text><text x="10" y="114" class="d-small">file B</text>
+    <line x1="50" y1="60" x2="290" y2="60" class="d-thin"/><line x1="50" y1="110" x2="290" y2="110" class="d-thin"/>
+    <line x1="350" y1="60" x2="630" y2="60" class="d-thin"/><line x1="350" y1="110" x2="630" y2="110" class="d-thin"/>
+    <g id="seed-before"></g><g id="seed-after"></g>
+    <text x="170" y="150" text-anchor="middle" class="d-small">collision z of events 1-8</text>
+    <text x="490" y="150" text-anchor="middle" class="d-small">collision z of events 1-8</text>
+  </g>
+</svg>
+<figcaption>Each dot is the collision position of one event; the number in it is the event number, and a dotted line
+joins the same event number in the two files. Before the fix, event 1 sits at the same place in both files, event 2
+too, and so on: file B repeats file A exactly, whatever the physics in the events. After the fix the positions in the
+two files are unrelated, so the lines cross at random.</figcaption>
+</figure>
+<h4>Why it matters</h4>
+<p>The physics in each event was different, but the beam effects were a short list repeated in every file. If one
+file holds 500 events, a sample of 80 files contains only 500 different collision points and beam wobbles, each
+used 80 times. That is the case for the 2026 meson-structure sample. Ordinary histograms do not notice. A
+machine-learning model trained on some files and tested on others does notice: it can learn the repeated list by
+heart. Such a model then looks far better on files that repeat the event numbers of its training files than it does on new data.</p>
+<h4>What the fix does</h4>
+<p>Every run now picks its own starting number (the <b>seed</b>), prints it and saves it in the output file. To
+reproduce a file exactly, run abconv again with <code>--seed</code> and that number. The same pull request also
+fixed a memory error in how the random-number generator was freed, and gives a clear message when the input file
+is missing.</p>
+<p><span class="matters some">Matters for:</span> machine learning across files, and measurements of how much the
+beam effects smear a quantity when many files are combined.</p>
+<div class="detail">
+<h4>In detail</h4>
+<p><b>Where the fixed seed was.</b> abconv's random numbers come from an object in the code called the smearer. Since
+v0.1.0 (2021-10-15) it was created as <code>_smear(1)</code>, that is, with seed 1. The setting meant to hold the seed,
+<code>AfterburnerConfig::random_seed</code>, existed and was never read.</p>
+<p><b>How it was measured.</b> Two head-on files were made with Pythia8 from different seeds, so their physics differs.
+After abconv v0.2.1 the collision point (IP) and the two beam four-vectors (energy and momentum of each beam) were the
+same in 2000 of 2000 events. With #41 they were the same in 0 of 1000.</p>
+<p><b>What #41 changes.</b> abconv draws the seed from the computer's own source of randomness
+(<code>std::random_device</code>, a value from 1 to 2³¹ − 1) and stores it in the run information, the header of the
+output file, as <code>ab_random_seed</code>. The library default stays 1: a program that uses the
+<code>Afterburner</code> library directly, without abconv, gets the same output as before. Events skipped with the
+option <code>-s</code> do not use up random numbers (README).</p>
+<p><b>Two smaller repairs in the same pull request.</b> The random generator comes from the GSL library, which reserves
+its memory with the C function <code>malloc</code>. abconv held it in a C++ <code>unique_ptr</code> with the default
+deleter, which releases memory with <code>delete</code>. The two do not belong together, and 5000 bytes were never
+freed. The generator is now released with GSL's own <code>gsl_rng_free</code>. And abconv started without an input
+file now stops with "input file is required" (exit code 106) where it used to abort (code 134).</p>
+<p>The renames in the pull request change no output: the printout is the same and the HepMC3 files are identical byte
+for byte.</p>
+</div>
+</div>
+
+<div class="prob" id="prob-b">
+<h3>B. The collision point was mirrored</h3>
+<p class="tag">abconv, all versions. Fix: <a href="https://github.com/eic/afterburner/pull/42">eic/afterburner #42</a></p>
+<p class="one">Because of crab crossing, the sideways position (x) of the collision should move one way when the
+electron sat early in its bunch and the other way when it sat late. abconv built the collision point for a crossing
+angle of the opposite sign, so this sideways shift went the wrong way.</p>
+<figure>
+<svg viewBox="0 0 640 260" role="img" aria-label="Collision x against the electron's position in its bunch: Pythia8 and the fix fall along a line going down, abconv v0.2.1 along a line going up.">
+  <g font-size="12">
+    <line x1="70" y1="130" x2="600" y2="130" class="c-axis"/>
+    <line x1="335" y1="20" x2="335" y2="240" class="c-axis"/>
+    <text x="600" y="150" text-anchor="end" class="c-label">electron's place in its bunch (mm)</text>
+    <text x="345" y="28" class="c-label">collision x (µm)</text>
+    <text x="70" y="122" text-anchor="middle" class="c-tick">−20</text><text x="600" y="122" text-anchor="middle" class="c-tick">+20</text>
+    <text x="330" y="44" text-anchor="end" class="c-tick">+250</text><text x="330" y="224" text-anchor="end" class="c-tick">−250</text>
+    <line x1="70" y1="40" x2="600" y2="220" class="d-fix" stroke-width="2.5"/>
+    <line x1="70" y1="220" x2="600" y2="40" class="d-ab" stroke-width="2.5" stroke-dasharray="7 5"/>
+    <text x="590" y="240" text-anchor="end" class="t-fix d-b">real geometry (Pythia8, fix)</text>
+    <text x="590" y="102" text-anchor="end" class="t-ab d-b">abconv until now</text>
+  </g>
+</svg>
+<figcaption>Average collision x against where the electron sat in its bunch, 10x100. The slope is −12.5 µm of x per
+mm along the bunch (−12.5 mrad, half the crossing angle) in reality and +12.7 in abconv until now. With the fix:
+−12.3 ± 0.1.</figcaption>
+</figure>
+<h4>Why it matters</h4>
+<p>The spread of collision positions is the same either way, so any plot of x, y, z or t alone looks right. What
+is wrong is how x goes together with time and z. A study that estimates when the collision happened from where it
+happened is affected: a time estimate trained on abconv files misses the true time by 35.5 ps (rms) on the real geometry, worse than
+using z alone (23.2 ps); trained on the right geometry it reaches 17.5 ps.</p>
+<h4>What the fix does</h4>
+<p>abconv now applies one single correct transformation to everything and builds the collision point in the same
+frame as the beams. The settings files (called <b>presets</b>) now hold the real angle, −25 mrad, where they used to
+hold +25 mrad to compensate for the sign trap.</p>
+<p><span class="matters some">Matters for:</span> collision-time studies from the vertex and beam-spot models with a
+tilt. <span class="matters no">Not for</span> other analyses.</p>
+<div class="detail">
+<h4>In detail</h4>
+<p><b>The formula.</b> IP x = −(θ<sub>c</sub>/2)(z + ct) + smear. Here z and t are the position and the time of the
+collision, c is the speed of light, θ<sub>c</sub> is the crossing angle, and "smear" is the random position inside
+the overlap of the two bunches. The sum z + ct is the electron's place in its bunch: how far from the bunch centre
+the colliding electron sat.</p>
+<p><b>Size of the error.</b> In each event abconv's x differs from the right one by
+2 tan(θ<sub>c</sub>/2)(z + ct). Over many events this difference has an rms of 175 µm, more than the whole width of
+the x distribution, 131 µm. The widths themselves are unchanged (131.9 µm in abconv against 131.0 in Pythia8), which
+is why nothing looked wrong.</p>
+<p><b>Measured slopes</b> of x against z + ct, on 20 000 events: v0.2.1 +12.71 mrad, #42 −12.29 ± 0.10, Pythia8
+−12.51 ± 0.10. At IP8, where the proton beam stands at +35 mrad, the slope goes from −17.29 to +17.71 mrad.</p>
+<p><b>Cause.</b> The HepMC3 function <code>GenEvent::boost(β)</code> acts as CLHEP's <code>HepBoost(−β)</code>: the
+sign trap of section 2. abconv's rotation used <code>+acos</code> to make up for that, and the collision point was
+built from the preset angle with neither correction. The companion page has every step.</p>
+<p><b>Check against #38, event by event</b> (20 000 events each with the presets <code>ip6_hidiv_100x10</code> and
+<code>ip8_hidiv_100x10</code>). The two outputs hold the same particles and vertices. The masses, and the products
+p·p<sub>beam</sub> of each particle's four-momentum with the two beams, agree to 2 × 10<sup>−15</sup>. Such products
+have the same value in every frame, so both outputs are Lorentz transformations (a rotation and a boost) of the same
+head-on events. IP y and t are identical; IP x differs by the crossing term alone.</p>
+<p><b>Other changes a user meets with #42:</b></p>
+<ul>
+  <li>In the run information (the header of the output file) <code>ab_crossing_angle</code> is the real angle: −0.025
+    at IP6, +0.035 at IP8.</li>
+  <li>For a given seed, each event's divergence draw (the random part of the beam angle) enters with the opposite
+    sign. Beam directions therefore differ event by event from older files. Their distributions, their means and the
+    crab slopes (how the beam angle changes along the bunch) do not.</li>
+  <li>The vertical preset +100 µrad now means the proton beam's own angle, as the horizontal one does: the ion
+    direction is (sin h, cos h sin v, cos h cos v) with h and v the horizontal and vertical angles, as in the
+    beam-effects note and eicBeamShape.</li>
+  <li>For programs that call the library directly: code that sets <code>crossing_angle_hor</code> itself gets the
+    geometry the value says, so to keep its old beams the horizontal value changes sign. Code that applies
+    <code>AfterburnerEventResult</code> itself must apply the rotation first, then the boost.</li>
+  <li>IP8 keeps its proton beam at +35 mrad; in the EIC frame IP8 is the mirror of IP6 (beam-effects note; IR8
+    layouts).</li>
+</ul>
+</div>
+</div>
+
+<div class="prob" id="prob-c">
+<h3>C. Decay points were left behind</h3>
+<p class="tag">abconv, all versions. Fix: <a href="https://github.com/eic/afterburner/pull/38">eic/afterburner #38</a>
+(and #42)</p>
+<p class="one">Some generators already let unstable particles decay, for example a Λ or a K<sup>0</sup><sub>S</sub>,
+and write down where the decay happened. abconv turned the momenta of all particles but left those decay points
+where they were. So the decay point no longer lay on the parent's flight path.</p>
+<figure>
+<svg viewBox="0 0 640 210" role="img" aria-label="A Lambda leaves the collision point along a tilted line. Its real decay point lies on that line; abconv left the decay point on the old head-on line, off the Lambda's path.">
+  <g font-size="12">
+    <line x1="40" y1="150" x2="620" y2="150" class="d-dot"/>
+    <text x="200" y="168" text-anchor="middle" class="d-small">old head-on direction</text>
+    <circle cx="60" cy="150" r="5" class="dot-p"/>
+    <text x="60" y="176" text-anchor="middle" class="d-small">collision</text>
+    <line x1="60" y1="150" x2="470" y2="70" class="d-ink" stroke-width="2"/>
+    <text x="225" y="84" class="d-text">Λ after the turn</text>
+    <circle cx="470" cy="70" r="6" class="f-ok"/>
+    <text x="482" y="62" class="t-fix d-b">real decay point</text>
+    <line x1="470" y1="70" x2="600" y2="40" class="d-thin" marker-end="url(#mk-mu)"/>
+    <line x1="470" y1="70" x2="600" y2="85" class="d-thin" marker-end="url(#mk-mu)"/>
+    <circle cx="478" cy="150" r="6" class="f-bad"/>
+    <text x="478" y="180" text-anchor="middle" class="t-ab d-b">abconv's decay point</text>
+    <line x1="478" y1="150" x2="608" y2="120" class="d-ab" marker-end="url(#mk-ab)"/>
+    <line x1="478" y1="150" x2="608" y2="165" class="d-ab" marker-end="url(#mk-ab)"/>
+    <line x1="474" y1="80" x2="476" y2="140" class="d-thin" stroke-dasharray="3 3"/>
+    <text x="464" y="126" text-anchor="end" class="d-small">gap = 25 mrad × flight length</text>
+  </g>
+</svg>
+<figcaption>Angles exaggerated. For a 100 GeV Λ, which flies about 7 m on average before it decays, the gap is
+about 18 cm; for a 5 GeV K<sup>0</sup><sub>S</sub> (27 cm) about 7 mm.</figcaption>
+</figure>
+<h4>Why it matters less than it looks</h4>
+<p>The detector simulation does not take decay positions from the file. When a particle arrives already decayed,
+it is handed to Geant4 together with its decay products and a <b>proper time</b> (how long the particle lives in its
+own rest frame), computed from the times in the file. Geant4 then flies the particle along its own, correct
+direction and decays it there. So the wrong positions never reached the simulated detector. The error shows only when
+someone uses, straight from abconv's file, the decay points that the generator wrote for particles it had already
+decayed. This is read from the DD4hep code that does the
+hand-over; it has not been measured on a sample.</p>
+<p>The meson-structure sample is not affected at all: its generator leaves the Λ undecayed and lets Geant4 decay
+it. In its simulated output the Λ decays exactly along its flight path (angle 0.000 mrad).</p>
+<h4>What the fix does</h4>
+<p>The boost and the rotation are applied to the decay points too, as the four-vector rule in section 2 requires.
+For this to work the generator must write the time of each decay point as well as its position.</p>
+<p><span class="matters some">Matters for:</span> generator-level studies that use decay points (secondary
+vertices) which the generator wrote into the HepMC3 file. <span class="matters no">Not for</span> particles that
+Geant4 decays, which is the usual case, and not for simulated and reconstructed data.</p>
+<div class="detail">
+<h4>In detail</h4>
+<p><b>What v0.2.1 does.</b> It boosts and rotates the momenta only, then shifts every vertex by the collision point
+(HepMC3's <code>shift_position_to</code>).</p>
+<p><b>Measured.</b> Take the line from the collision point to a decay point and compare it with the parent's momentum.
+The angle between them has a median of 24.96 mrad at 10x100. With #38 it is 0.000 mrad over 11 988 decays that lie
+more than 1 mm from the collision. If the generator wrote every vertex time as 0, 12.6 mrad remains, because a boost
+needs the time to move a position correctly.</p>
+<p><b>What the detector simulation does with these files.</b> DD4hep up to v01-38
+(<code>DDG4/src/Geant4InputHandling.cpp</code>, lines 417-474): HepMC3 marks a particle that has already decayed
+with status 2. DD4hep gives such a parent a proper time,
+<code>proper_time = fabs(dp->time-p->time) * mass/energy</code>: the time between its production and its decay,
+converted to the particle's own rest frame. Its daughters go to Geant4 as a decay decided in advance, without
+positions. Every primary particle starts at the event's collision point.</p>
+<p><b>What is left of the error.</b> The proper time combines the head-on time difference with the boosted energy.
+Decay lengths are therefore off by up to 1.25 % for particles flying across the beam and by about 10<sup>−4</sup>
+for particles along it. DD4hep's development version (master, 2026-11-18, no release yet) starts top-level primaries
+at their own production points. A generator that writes decay vertices at time 0 gets proper time 0 in DD4hep, so
+such hadrons decay at the collision point. This paragraph and the one before are read from the code.</p>
+</div>
+</div>
+
+<div class="prob" id="prob-d">
+<h3>D. The beam energies shifted unequally</h3>
+<p class="tag">abconv, all versions. Fix: <a href="https://github.com/eic/afterburner/pull/42">eic/afterburner #42</a></p>
+<p class="one">The boost should raise both beam energies by the same tiny factor γ. abconv applied the boost and the
+rotation in the wrong order, so the proton gained three times that much and the electron lost energy instead.</p>
+<figure>
+<svg viewBox="0 0 640 190" role="img" aria-label="Bar chart of beam energy change in units of 10 to the minus 4. Before: proton plus 2.34, electron minus 0.78. After the fix: both plus 0.78.">
+  <g font-size="12">
+    <line x1="300" y1="22" x2="300" y2="168" class="c-zero"/>
+    <text x="300" y="184" text-anchor="middle" class="c-tick">0</text>
+    <text x="450" y="184" text-anchor="middle" class="c-tick">+2 × 10⁻⁴</text>
+    <text x="150" y="184" text-anchor="middle" class="c-tick">−2 × 10⁻⁴</text>
+    <text x="10" y="40" class="d-text d-b">until now</text>
+    <text x="20" y="62" class="d-small">proton</text>
+    <rect x="300" y="50" width="175.5" height="16" rx="3" class="mk-p"/>
+    <text x="482" y="62" class="d-small">+2.34</text>
+    <text x="20" y="86" class="d-small">electron</text>
+    <rect x="241.5" y="74" width="58.5" height="16" rx="3" class="mk-e"/>
+    <text x="234" y="86" text-anchor="end" class="d-small">−0.78</text>
+    <text x="10" y="116" class="d-text d-b">with the fix</text>
+    <text x="20" y="138" class="d-small">proton</text>
+    <rect x="300" y="126" width="58.5" height="16" rx="3" class="mk-p"/>
+    <text x="365" y="138" class="d-small">+0.78</text>
+    <text x="20" y="162" class="d-small">electron</text>
+    <rect x="300" y="150" width="58.5" height="16" rx="3" class="mk-e"/>
+    <text x="365" y="162" class="d-small">+0.78</text>
+  </g>
+</svg>
+<figcaption>Relative change of the beam energies caused by the boost, in units of 10<sup>−4</sup> (IP6). The sum is
+the same in both rows, because the collision energy cannot change.</figcaption>
+</figure>
+<p>A shift of 2.3 × 10<sup>−4</sup> is +23 MeV on a 100 GeV proton. That is a quarter of the natural energy spread of
+the beam and far below what any detector can measure. <span class="matters no">No analysis needs redoing.</span></p>
+<div class="detail">
+<h4>In detail</h4>
+<p>v0.2.1 used the boost β = (u<sub>ion</sub> + u<sub>e</sub>)/2, where u<sub>ion</sub> and u<sub>e</sub> are unit
+vectors (arrows of length 1) along the two beams, and applied it to the head-on event before the rotation. Seen in
+the final frame, that boost has a small part along the bisector of the beams, the line halfway between them. A boost
+along the beams raises the energy of one and lowers the energy of the other: +3θ²/8 for the proton and −θ²/8 for the
+electron, with θ the crossing angle in radians. The same order also tilts one beam by θ³/8 = 1.95 µrad (5.4 µrad at
+IP8).</p>
+<p>#42 rotates first and then boosts perpendicular to the beam axis. Each beam then gains +θ²/8 (7.8 ×
+10<sup>−5</sup> at IP6, 1.53 × 10<sup>−4</sup> at IP8), and s, the square of the collision energy, is unchanged to
+10<sup>−15</sup>.</p>
+</div>
+</div>
+
+<div class="prob" id="prob-e">
+<h3>E. Tiny angle errors in both programs</h3>
+<p class="tag">abconv: fix in <a href="https://github.com/eic/afterburner/pull/42">#42</a>. eicBeamShape: no change proposed by 22 November 2026.</p>
+<p class="one">Both programs put the proton beam a few microradians (millionths of a radian) away from where it
+should be, because their formulas treated the proton as if it moved exactly at the speed of light.</p>
+<p>The largest error is 6.5 µrad, at the lowest proton energy (41 GeV). The beam's own wobble is 65-380 µrad, ten to
+sixty times more. <span class="matters no">No analysis notices.</span> The abconv error is fixed in #42, because a precise comparison of the two programs needs it gone.</p>
+<div class="detail">
+<h4>In detail</h4>
+<p><b>abconv.</b> Its boost assumed that both beams move at the speed of light (v = 1). A proton of mass m and
+momentum p is slightly slower, and the same boost tilts a slower particle more. The proton ended θ·m²/4p² beyond its
+angle: −3.27 µrad at 41 GeV, −0.55 at 100 GeV. #42 solves
+tan Θ = g(1/v<sub>ion</sub> + 1/v<sub>e</sub>)/(1 − g²/(v<sub>ion</sub>v<sub>e</sub>)), g = γβ, for the true speeds
+v<sub>ion</sub> and v<sub>e</sub>; Θ is the angle the two beams must open. Both beams then land on their directions
+to 10<sup>−10</sup> rad. The equation is derived in step 7 of
+<a href="../line-by-line/">Beam Effects Line by Line</a>.</p>
+<p><b>eicBeamShape.</b> It gives the proton its sideways momentum, the crossing kick, as E·sin θ: with the energy E
+where the momentum p belongs. The proton therefore left at the angle θ·E/p, which is 6.5 µrad beyond −25 mrad at 41
+GeV and 1.1 at 100 GeV. The crab kick is the small
+sideways momentum a particle gets from the crab cavities according to its place in the bunch. It was rotated by θ/2
+where it should stand perpendicular to its beam.</p>
+</div>
+</div>
+
+<div class="prob" id="prob-f">
+<h3>F. abconv cannot add energy spread</h3>
+<p class="tag">by design</p>
+<p class="one">A boost cannot change the collision energy of an event (section 2), so abconv cannot give the beams
+their 0.1 % energy spread. Samples made with abconv have it only if their generator added it.</p>
+<p>For most measurements this is far below the detector resolution. It can matter in a careful resolution study of
+exclusive or far-forward measurements, for example of the momentum fraction x<sub>L</sub> or the momentum transfer
+t. #42 writes this requirement into abconv's README.</p>
+<p><span class="matters some">Matters for:</span> resolution studies that need the beam energy spread. It cannot be
+added to an existing file afterwards.</p>
+<div class="detail">
+<h4>In detail</h4>
+<p>abconv's output does have a tiny energy spread, 1-6 × 10<sup>−6</sup>. It comes from the boost alone: the factor
+γ changes a little from event to event with the beam angles. The real spread is 6-11 × 10<sup>−4</sup>, the values in
+the steering files (the text files that hold Pythia8's settings for each beam configuration). The EIC beam-effects
+note (section 3.2.2) gives the spread to the generator, since a Lorentz transformation keeps √s, the collision
+energy. No approximate spread is added inside abconv.</p>
+</div>
+</div>
+
+<div class="prob" id="prob-g">
+<h3>G. Rounded numbers in Pythia8's beam settings</h3>
+<p class="tag">eicBeamShape steering files</p>
+<p class="one">The settings files for Pythia8 wrote the size of the collision region rounded to whole micrometres.
+For the vertical size, only about 8 µm, that rounding is up to 10 %.</p>
+<p>8.0 instead of 8.8 µm is far below what tracking can resolve. <span class="matters no">No analysis notices.</span></p>
+<div class="detail">
+<h4>In detail</h4>
+<p><b>Where the widths come from.</b> Each beam's width at the collision point is σ = √(β*ε). β* (beta star) says how
+strongly the magnets focus the beam there. ε, the emittance, says how much the beam spreads in position and angle
+together. A collision needs both particles at the same spot, so the collision region has the width
+σ<sub>e</sub>σ<sub>p</sub>/√(σ<sub>e</sub>² + σ<sub>p</sub>²), narrower than either beam (beam-effects note).</p>
+<p><b>What was rounded.</b> The steering files (the text files with Pythia8's beam settings) hold that formula
+rounded to 0.001 mm: at 10x100 high divergence, 8.80 µm is written as 8. eicBeamShape accepts a steering file only if
+it holds exactly the values written into its code as 14 constants. abconv's unrounded values are right: its presets
+carry the β* and emittances of the note and of the EIC master parameter table (2023-01-23).</p>
+</div>
+</div>
+
+
+<h3>Summary of the changes</h3>
+<div class="table-wrap"><table>
+<tr><th>change</th><th>problems</th><th>status (22 Nov 2026)</th></tr>
+<tr><td><a href="https://github.com/eic/afterburner/pull/41">eic/afterburner #41</a></td><td>A</td><td>merged 18 Nov; not yet in an eic_xl container</td></tr>
+<tr><td><a href="https://github.com/eic/afterburner/pull/38">eic/afterburner #38</a></td><td>C</td><td>open</td></tr>
+<tr><td><a href="https://github.com/eic/afterburner/pull/42">eic/afterburner #42</a> (on top of #38)</td><td>B, C, D, E, F (README)</td><td>open</td></tr>
+<tr><td><a href="https://github.com/eic/afterburner/pull/37">eic/afterburner #37</a></td><td>abconv's own plots chose the beams by order</td><td>merged 6 Nov</td></tr>
+</table></div>
+
+<h2>4. Which samples went through abconv</h2>
+<p>The central production does not run abconv. The physics groups ran it on their generator files before handing
+them over. You can recognise these samples by a folder name ending in <code>_ABCONV</code> (for example
+<code>EXCLUSIVE/DVCS_ABCONV</code>) or by <code>_ab</code> or <code>_abconv</code> in the file name.</p>
+<div class="table-wrap"><table>
+<tr><th>beam effects from</th><th>samples</th></tr>
+<tr><td>abconv</td><td>EpIC (DVCS, DDVCS, DVMP), lAger (J/ψ), Sartre (φ, ρ, J/ψ), BeAGLE (eA DIS, diffractive φ,
+  heavy flavour), eSTARlight and starlight, DEMPgen 1.2.4 and later, eicMesonSFGen (meson structure, K<sup>+</sup>Λ),
+  Pythia 8.306 (D<sup>0</sup>, Λ<sub>c</sub>, Λ), Pythia 6 (dijet, NC 6.428), DJANGOH, rapgap, the early DVCS and
+  TCS files</td></tr>
+<tr><td>Pythia8 + eicBeamShape</td><td>the inclusive NC and CC DIS samples of every campaign since 2022, including the
+  2026 Pythia 8.316 NC files (checked on one file: it carries the energy spread and the right sign of problem B)</td></tr>
+<tr><td>not determined</td><td>pythia6-eic SIDIS, DEMPgen 1.2.3 and earlier, MILOU</td></tr>
+</table></div>
+<p>abconv samples appear in nearly every simulation campaign since 22.11. Every abconv version used so far (0.1.2,
+0.1.3, 0.2.1) has problems A to E. The container that a group used does not change that.</p>
+<h3>Campaign by campaign</h3>
+<div class="table-wrap"><table>
+<tr><th>campaigns</th><th>abconv samples</th></tr>
+<tr><td>22.11 to 24.03</td><td>DVCS, TCS, Sartre J/ψ and φ</td></tr>
+<tr><td>24.04 to 24.08</td><td>adds Pythia 8.306 D<sup>0</sup> and Λ</td></tr>
+<tr><td>24.12 to 25.08</td><td>adds lAger J/ψ; BeAGLE DIS from 25.03; DEMPgen from 25.08</td></tr>
+<tr><td>25.10 to 25.12</td><td>adds DDVCS, eSTARlight, Sartre ρ, BeAGLE φ, dijet, heavy flavour; DJANGOH, rapgap and
+  Pythia 6.428 in 25.10.4 and 25.12</td></tr>
+<tr><td>26.02 to 26.07</td><td>adds the meson-structure K<sup>+</sup>Λ sample; some campaigns carry only a few of the
+  above</td></tr>
+</table></div>
+<p>Campaigns 22.10 to 23.01, 23.05.1, 23.06.0, 23.09, 24.02.1, 24.05.2, 24.11, 25.10.0, 26.05.0, 26.06.0 and 26.07.0
+list only Pythia8 DIS, SIDIS, backgrounds and single particles. The eic_xl containers built afterburner 0.1.2 (Aug
+2022 to v25.02), 0.1.3 (v25.03 to v26.04.1) and 0.2.1 (v26.05 to v26.11). <code>abconv --version</code> prints a
+fixed string (0.1.1 at 0.1.2 and 0.1.3, 0.1.3 at 0.2.1), so it cannot tell which version made a file. Sources: the
+ePIC RECO pages (eic/epic-prod <code>docs/RECO</code>, <code>docs/_data/datasets.csv</code>, 50 <code>_ABCONV</code>
+rows), eic/simulation_campaign_datasets, eic/containers <code>spack-environment/packages.yaml</code>, generator
+READMEs. The 2026 Pythia 8.316 check: <code>pythia8.316-1.0_NC_noRad_ep_9x130_q2_10to100_run000.0000</code>, 861
+events, energy spread 9.4 and 5.8 × 10<sup>−4</sup>, IP slope −12.36 mrad.</p>
+
+<h2>5. Does my sample need redoing?</h2>
+<p>Answer these in order. If none applies, your sample is fine.</p>
+<ol class="check">
+  <li><b>Is it an inclusive Pythia8 DIS sample?</b> Then its beam effects came from eicBeamShape. Only problems E and
+    G apply, and they are too small to matter. Nothing to do.</li>
+  <li><b>Do you train or test a machine-learning model, or measure a beam-effect smearing, on several abconv
+    files?</b> Problem A. Split your data by event number so that no event number appears in both training and
+    testing, or use files made with the fixed abconv.</li>
+  <li><b>Do you combine the vertex x with the collision time or with z?</b> Problem B. Use samples made with #42.</li>
+  <li><b>Do you work with decay points (secondary vertices) that the generator itself wrote into the HepMC3
+    file?</b> Problem C. This concerns only particles that the generator has already let decay, and only their
+    positions as abconv wrote them. Such a decay point lies off its parent's path by 25 mrad times the flight length:
+    about 18 cm for a 100 GeV Λ, 7 mm for a 5 GeV K<sup>0</sup><sub>S</sub>. Recompute it from the parent's direction
+    and flight length. Particles that Geant4 decays, which is the usual case, are not affected, and simulated and
+    reconstructed files need nothing.</li>
+  <li><b>Does your resolution study need the beam energy spread?</b> Problem F. Check that your generator applied
+    it; if not, it has to be regenerated with the spread.</li>
+  <li><b>Did you pick an abconv preset by name, like <code>ip6_ep_130x10</code>?</b> The name does not say which
+    machine settings it holds: <code>ip6_ep_130x10</code> is the "high acceptance" setting, with beam wobbles about
+    20 % smaller than "high divergence". Check that it is the one you meant.</li>
+</ol>
+
+<h3>What was right all along</h3>
+<p>The 2026-11-07 comparison of abconv with Pythia8 + eicBeamShape on the same machine settings (50 000 events
+each) found the spread of the beam directions within 0.6-1 %, the size of the collision region in x, z and time
+within 1 %, all averages within 0.012 standard deviations, and the angles of the produced particles (η and φ) within
+0.1 %. Anything that depends on these was simulated correctly.</p>
+
+<h3>All problems in one table</h3>
+<div class="table-wrap"><table>
+<tr><th>problem</th><th>samples</th><th>size</th><th>who notices</th></tr>
+<tr><td>A, seed</td><td>all abconv output before #41</td><td>distinct beam configurations = events per file
+  (meson-structure 2026-07: 500, each in 80 files)</td><td>ML across files; beam
+  smearing measured on many files</td></tr>
+<tr><td>B, IP sign</td><td>all abconv output</td><td>per event x off by 2 tan(θ<sub>c</sub>/2)(z + ct), rms 175 µm;
+  widths unchanged</td><td>t0 from the vertex (35.5 ps against 23.2 from z alone, 17.5 right); tilted beam spot</td></tr>
+<tr><td>C, decay vertices</td><td>abconv output with status-2 long-lived particles</td><td>25 mrad × decay
+  length</td><td>users of decay vertices that the generator wrote into the HepMC3 file; particles decayed by Geant4, the usual
+  case, are not affected (DD4hep code)</td></tr>
+<tr><td>D, energy split</td><td>all abconv output</td><td>proton +2.34 × 10<sup>−4</sup>, electron −0.78 ×
+  10<sup>−4</sup></td><td>none; 10<sup>−4</sup> biases with nominal beams</td></tr>
+<tr><td>E, µrad angles</td><td>both programs</td><td>≤ 6.5 µrad against 65-380 µrad</td><td>none</td></tr>
+<tr><td>F, no energy spread</td><td>abconv output of generators without spread</td><td>6-11 × 10<sup>−4</sup>
+  missing</td><td>resolution budgets of x<sub>L</sub>, t, missing mass, low-y electron method</td></tr>
+<tr><td>G, rounded widths</td><td>Pythia8 + eicBeamShape</td><td>vertical width up to 10 % of 8 µm</td><td>none</td></tr>
+<tr><td>presets</td><td><code>ip6_ep_*</code> presets</td><td>high-acceptance optics: angles 0.82 ×, IP x +12 %,
+  y +33 % against high divergence</td><td>comparisons across energies or optics</td></tr>
+<tr><td>run info</td><td>abconv output with named presets</td><td>preset recorded as <code>auto</code> with
+  default energies; <code>--version</code> wrong</td><td>book-keeping only</td></tr>
+</table></div>
+
+<h2>6. How the mistakes got in</h2>
+<p>abconv was written in 2021 by porting the code that did this job in the earlier EIC simulation framework
+(Fun4All). That code applied one correct boost to every momentum and every position, so it had none of problems B,
+C and D. A few days after the port, abconv switched to a HepMC3 function that boosts momenta only, with the
+opposite sign convention, and flipped its rotation to compensate. The beams came out right, and the 2021 checks
+compared only the beams and the size of the collision region, so nothing looked wrong. The fixed seed dates from
+October 2021. The detailed history, commit by commit, is section 11 of the
+<a href="../crossing-frame/">companion page</a>.</p>
+
+<h2>Words used on this page</h2>
+<dl class="vars">
+  <dt>generator</dt><dd>A program that computes the particles produced in one collision (Pythia8, BeAGLE, EpIC, ...).</dd>
+  <dt>head-on event</dt><dd>A generator's event with perfect beams along ±z meeting at the origin at time 0.</dd>
+  <dt>beam effects</dt><dd>Crossing angle, divergence, energy spread, bunch size and crab crossing (section 1).</dd>
+  <dt>afterburner, abconv</dt><dd>The program that adds beam effects to head-on events:
+    <a href="https://github.com/eic/afterburner">eic/afterburner</a>.</dd>
+  <dt>eicBeamShape</dt><dd>The Pythia8 plug-in that adds the same effects during generation:
+    <a href="https://github.com/eic/eicSimuBeamEffects">eic/eicSimuBeamEffects</a>.</dd>
+  <dt>HepMC3</dt><dd>The file format for generated events, and the library that reads and writes it.</dd>
+  <dt>npsim, DD4hep, Geant4</dt><dd>The ePIC detector simulation (npsim), the detector-description toolkit that reads
+    the HepMC3 file for it (DD4hep), and the particle-tracking engine (Geant4).</dd>
+  <dt>bunch</dt><dd>A packet of beam particles; the EIC beams are made of many bunches in a row.</dd>
+  <dt>IP, collision point, vertex</dt><dd>Where and when the electron and proton collide in one event. A decay
+    point (decay vertex) is where an unstable particle decays.</dd>
+  <dt>IP6, IP8</dt><dd>The two places on the EIC ring where the beams can collide; ePIC is at IP6.</dd>
+  <dt>crossing angle θ<sub>c</sub></dt><dd>The angle between the two beams: 25 mrad at IP6, 35 mrad at IP8.</dd>
+  <dt>mrad, µrad</dt><dd>Thousandths and millionths of a radian. 25 mrad = 1.43°.</dd>
+  <dt>rms</dt><dd>Root mean square: the typical size of a spread.</dd>
+  <dt>Lorentz boost, β, γ</dt><dd>Changing to a frame that moves at speed β (as a fraction of the speed of light);
+    γ = 1/√(1 − β²) (section 2).</dd>
+  <dt>four-vector</dt><dd>Energy with momentum, or time with position: quantities that change together under a
+    boost.</dd>
+  <dt>proper time</dt><dd>How long an unstable particle lives, measured in its own rest frame.</dd>
+  <dt>β*, emittance ε</dt><dd>How strongly the magnets focus a beam at the collision point, and how much the beam
+    spreads in position and angle together. The beam's width there is √(β*ε).</dd>
+  <dt>crab cavity, crab kick</dt><dd>The device that turns the bunches so they overlap fully, and the small sideways
+    momentum it leaves on a particle away from the bunch centre.</dd>
+  <dt>steering file</dt><dd>A text file with Pythia8's settings for one beam configuration.</dd>
+  <dt>seed</dt><dd>The starting number of a random-number generator; the same seed gives the same sequence.</dd>
+  <dt>preset</dt><dd>A named set of beam settings in abconv, such as <code>ip6_hidiv_100x10</code>.</dd>
+  <dt>high divergence, high acceptance</dt><dd>Two machine settings: the first focuses the beams harder (more wobble
+    in direction), the second wobbles less so that forward detectors see more.</dd>
+  <dt>campaign</dt><dd>One round of ePIC central simulation production, named by its date (e.g. 25.10).</dd>
+  <dt>PR</dt><dd>A pull request: a proposed change to a code repository on GitHub.</dd>
+</dl>
+
+<h2>Sources</h2>
+<ul>
+  <li>EIC beam-effects note: Adam et al., 2021, eic/documents
+    <code>reports/general/Note-Simulations-BeamEffects.pdf</code>.</li>
+  <li>eic/afterburner <a href="https://github.com/eic/afterburner/pull/37">#37</a>,
+    <a href="https://github.com/eic/afterburner/pull/38">#38</a>,
+    <a href="https://github.com/eic/afterburner/issues/40">#40</a>,
+    <a href="https://github.com/eic/afterburner/pull/41">#41</a>,
+    <a href="https://github.com/eic/afterburner/pull/42">#42</a>, read 2026-11-22.</li>
+  <li>Validation notes behind the numbers (the comparison of abconv with Pythia8 of 2026-11-07, the checks of Λ
+    decays in npsim output and of the 2026 Pythia 8.316 file): the author's validation runs of November 2026, kept outside this repository.</li>
+  <li>Campaigns and containers: <a href="https://github.com/eic/epic-prod">eic/epic-prod</a>,
+    <a href="https://github.com/eic/simulation_campaign_datasets">eic/simulation_campaign_datasets</a>,
+    <a href="https://github.com/eic/simulation_campaign_hepmc3/blob/main/scripts/run.sh">simulation_campaign_hepmc3 <code>run.sh</code></a>,
+    <a href="https://github.com/eic/containers/blob/master/spack-environment/packages.yaml">eic/containers <code>packages.yaml</code></a>.</li>
+  <li>DD4hep: <a href="https://github.com/AIDASoft/DD4hep/blob/142cbb7eb29ec4feafb1af9317fac38775872085/DDG4/src/Geant4InputHandling.cpp#L417-L474"><code>Geant4InputHandling.cpp</code> at v01-38</a>,
+    master <a href="https://github.com/AIDASoft/DD4hep/commit/63d1ae1eb42b1ead24bc2a6a7bfcf5bd4f186b4f">63d1ae1</a>;
+    <a href="https://github.com/eic/npsim/blob/main/src/python/npsim.py">npsim</a>.</li>
+</ul>
+</main>
+
+<script>
+(function () {
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs, text) => { const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; };
+
+  // problem A: collision z of events 1-8 in two files
+  // three unrelated sets of positions, unevenly spaced as random draws are; entry i is the position of event i + 1
+  const A = [-21, 44, -56, 6, 58, -43, 31, -8], B = [18, -34, 57, -8, -60, 44, -21, 5], C = [34, -58, -7, 60, -44, 8, -20, 47];
+  function dots(g, x0, x1, rowA, rowB, same) {
+    const sx = z => x0 + (z + 66) / 132 * (x1 - x0);
+    // a dotted line joins the same event number in the two files
+    rowA.forEach((z, i) => g.appendChild(el("line", { x1: sx(z), y1: 60, x2: sx(rowB[i]), y2: 110, class: "d-thin", "stroke-dasharray": "2 3" })));
+    [[rowA, 60], [rowB, 110]].forEach(([row, y]) => row.forEach((z, i) => {
+      g.appendChild(el("circle", { cx: sx(z), cy: y, r: 9, class: same ? "dotf-ab" : "dotf-fix" }));
+      g.appendChild(el("text", { x: sx(z), y: y + 4, "text-anchor": "middle", class: "d-small" }, String(i + 1)));
+    }));
+  }
+  dots(document.getElementById("seed-before"), 50, 290, A, A, true);
+  dots(document.getElementById("seed-after"), 350, 630, C, B, false);
+
+  // boost widget
+  const svg = document.getElementById("boost-svg");
+  const slider = document.getElementById("beta");
+  const out = document.getElementById("beta-val");
+  const read = document.getElementById("boost-read");
+  function draw() {
+    const b = parseFloat(slider.value);
+    const sign = document.getElementById("conv-passive").checked ? -1 : 1;
+    const g = 1 / Math.sqrt(1 - b * b);
+    const a = Math.atan(g * b) * sign;
+    const cx = 320, cy = 165, L = 250;
+    svg.replaceChildren();
+    svg.appendChild(el("line", { x1: 30, y1: cy, x2: 610, y2: cy, class: "d-dot" }));
+    svg.appendChild(el("text", { x: 624, y: cy + 16, class: "d-small", "text-anchor": "end" }, "z"));
+    svg.appendChild(el("line", { x1: cx, y1: 285, x2: cx, y2: 20, class: "d-axis", "marker-end": "url(#mk-mu)" }));
+    svg.appendChild(el("text", { x: cx + 8, y: 30, class: "d-small" }, "x"));
+    const px0 = cx - L * Math.cos(a), py0 = cy + L * Math.sin(a);
+    const ex0 = cx + L * Math.cos(a), ey0 = cy + L * Math.sin(a);
+    svg.appendChild(el("line", { x1: px0, y1: py0, x2: cx - 8 * Math.cos(a), y2: cy + 8 * Math.sin(a), class: "d-p", "stroke-width": 2.5, "marker-end": "url(#mk-p)" }));
+    svg.appendChild(el("line", { x1: ex0, y1: ey0, x2: cx + 8 * Math.cos(a), y2: cy + 8 * Math.sin(a), class: "d-e", "stroke-width": 2.5, "marker-end": "url(#mk-e)" }));
+    svg.appendChild(el("text", { x: 36, y: Math.min(py0, cy) - 12, class: "t-p d-b", "font-size": 13 }, "proton"));
+    svg.appendChild(el("text", { x: 604, y: Math.min(ey0, cy) - 12, class: "t-e d-b", "font-size": 13, "text-anchor": "end" }, "electron"));
+    if (Math.abs(a) > 0.02) {
+      const r = 90, s = a > 0 ? 1 : 0;
+      svg.appendChild(el("path", { d: `M${cx - r},${cy} A${r},${r} 0 0 ${s ? 0 : 1} ${cx - r * Math.cos(a)},${cy + r * Math.sin(a)}`, class: "d-thin" }));
+      svg.appendChild(el("text", { x: cx - r - 18, y: cy + (a > 0 ? 18 : -8), class: "d-small" }, "α"));
+      svg.appendChild(el("path", { d: `M${cx + r},${cy} A${r},${r} 0 0 ${s ? 1 : 0} ${cx + r * Math.cos(a)},${cy + r * Math.sin(a)}`, class: "d-thin" }));
+      svg.appendChild(el("text", { x: cx + r + 10, y: cy + (a > 0 ? 18 : -8), class: "d-small" }, "α"));
+    }
+    svg.appendChild(el("circle", { cx: cx, cy: cy, r: 4, class: "dot-p" }));
+    if (b > 0) {
+      svg.appendChild(el("line", { x1: 520, y1: 275, x2: 520, y2: 235, class: "d-fix", "stroke-width": 2, "marker-end": "url(#mk-fix)" }));
+      svg.appendChild(el("text", { x: 530, y: 257, class: "t-fix", "font-size": 12 }, sign > 0 ? "event pushed +x" : "observer moves +x"));
+    }
+    out.textContent = "β = " + b.toFixed(3);
+    const deg = Math.abs(a) * 180 / Math.PI;
+    read.innerHTML = `<span>γ = <b>${g.toFixed(4)}</b></span><span>each beam leans <b>${deg.toFixed(1)}°</b></span>` +
+      `<span>crossing angle <b>${(2 * deg).toFixed(1)}°</b></span><span>beam energies × <b>${g.toFixed(4)}</b></span>` +
+      `<span>EIC: β = 0.0125, crossing 1.43°, energies × 1.000078</span>`;
+  }
+  slider.addEventListener("input", draw);
+  document.getElementById("conv-active").addEventListener("change", draw);
+  document.getElementById("conv-passive").addEventListener("change", draw);
+  draw();
+})();
+document.addEventListener("DOMContentLoaded", () => {
+  const go = () => window.renderMathInElement && renderMathInElement(document.body, {
+    delimiters: [{ left: "\\[", right: "\\]", display: true }, { left: "\\(", right: "\\)", display: false }], throwOnError: false });
+  if (window.renderMathInElement) go(); else window.addEventListener("load", go);
+});
+</script>
